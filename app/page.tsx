@@ -16,9 +16,16 @@ const blocked = [
   { x: 70, y: 520, w: 250, h: 150 }, { x: 900, y: 530, w: 230, h: 150 },
   { x: 430, y: 110, w: 150, h: 85 },
 ];
+const birthOfSylvan = [
+  { label: "Before the first light", title: "There was only stillness.", text: "Before names were spoken and before stars learned to shine, there was only the breath of the cosmos." },
+  { label: "The Great Breath", title: "The cosmos exhaled.", text: "From that breath, mountains rose like towers, fire met stone, and the minerals meant to build took root." },
+  { label: "The living threads", title: "Water carried memory.", text: "Rivers and lakes spread like threads of starlight. Forests awakened, and their ancient leaves whispered into the wind." },
+  { label: "The First Lands", title: "Sylvan remembered.", text: "Beneath it all, the drifting sands kept the old ways safe, waiting for the young to discover the paths home." },
+];
 
 export default function Home() {
   const [started, setStarted] = useState(false);
+  const [introStep, setIntroStep] = useState(-1);
   const [position, setPosition] = useState<Point>(START);
   const [found, setFound] = useState<string[]>([]);
   const [message, setMessage] = useState<(typeof discoveries)[number] | null>(null);
@@ -97,13 +104,28 @@ export default function Home() {
             </div>
           </>}
         </div>
-        {!started && <section className="title-screen">
-          <div className="stars" /><div className="staff"><span className="gem">◆</span><span className="staff-line" /></div>
-          <p className="kicker">A storybook adventure</p><h1>Sands <small>of</small> Sylvan</h1>
-          <p className="subtitle">The Staff of Dreams</p>
-          <p className="prologue">When the old paths fade, the forest dreams of someone who will remember them.</p>
-          <button className="begin" onClick={() => setStarted(true)}>Begin the story <span>→</span></button>
-          <p className="hint">Use arrow keys or WASD to explore</p>
+        {!started && <section className={`title-screen ${introStep >= 0 ? "creation-mode" : ""}`}>
+          <div className="opening-art" /><div className="cosmic-veil" />
+          <div className="breath-stream breath-one" /><div className="breath-stream breath-two" />
+          {introStep < 0 ? <div className="cover-copy">
+            <p className="kicker">Book I · A storybook quest</p>
+            <h1>Sands <small>of</small> Sylvan</h1>
+            <p className="subtitle">The Staff of Dreams</p>
+            <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
+            <button className="begin" onClick={() => setIntroStep(0)}>Witness the First Breath <span>→</span></button>
+            <p className="hint">An exploration of knowledge, character, and wonder</p>
+          </div> : <div className="creation-copy" key={introStep}>
+            <p className="kicker">{birthOfSylvan[introStep].label}</p>
+            <h2>{birthOfSylvan[introStep].title}</h2>
+            <p>{birthOfSylvan[introStep].text}</p>
+            <div className="creation-progress" aria-label={`Creation scene ${introStep + 1} of ${birthOfSylvan.length}`}>
+              {birthOfSylvan.map((_, index) => <span key={index} className={index <= introStep ? "active" : ""} />)}
+            </div>
+            {introStep < birthOfSylvan.length - 1
+              ? <button className="begin" onClick={() => setIntroStep((step) => step + 1)}>Follow the Breath <span>→</span></button>
+              : <button className="begin enter-world" onClick={() => setStarted(true)}>Enter Sylvan <span>→</span></button>}
+          </div>}
+          {introStep >= 0 && <button className="skip-intro" onClick={() => setStarted(true)}>Skip introduction</button>}
         </section>}
         {message && <div className="dialog-backdrop"><article className="dialog">
           <span className="rune">{message.icon}</span><p className="eyebrow">A whisper found</p>
