@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
-type Area = "meeting" | "eastRoad" | "northMeadow" | "southStones";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome" | "agLore" | "silverLore" | "randomFind" | "relicPiece" | null;
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones";
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type InventoryItem = {
   id: string;
@@ -77,6 +77,7 @@ export default function Home() {
   const [scene, setScene] = useState<Scene>("title");
   const [area, setArea] = useState<Area>("meeting");
   const [areaTransition, setAreaTransition] = useState(false);
+  const [pendingArea, setPendingArea] = useState<Area | null>(null);
   const [intro, setIntro] = useState(0);
   const [metLemme, setMetLemme] = useState(false);
   const [found, setFound] = useState<string[]>([]);
@@ -88,6 +89,7 @@ export default function Home() {
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
   const [eastFound, setEastFound] = useState<string[]>([]);
+  const [chapterEight, setChapterEight] = useState<string[]>([]);
   const [routeChoice, setRouteChoice] = useState<"north" | "south" | null>(null);
   const [routeOutcome, setRouteOutcome] = useState<"discovery" | "detour" | "steady" | null>(null);
   const [routeResolved, setRouteResolved] = useState(false);
@@ -102,16 +104,17 @@ export default function Home() {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[] };
+        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[] };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
         setTraded(Boolean(save.traded));
-        setArea(save.area ?? "meeting");
+        setArea(save.storyVersion === 2 ? (save.area as Area ?? "meeting") : save.area === "meeting" || !save.area ? "meeting" : "storm");
         setEastFound(save.eastFound ?? []);
-        setRouteChoice(save.routeChoice ?? null);
-        setRouteOutcome(save.routeOutcome ?? null);
-        setRouteResolved(Boolean(save.routeResolved));
+        setChapterEight(save.storyVersion === 2 ? (save.chapterEight ?? []) : []);
+        setRouteChoice(save.storyVersion === 2 ? (save.routeChoice ?? null) : null);
+        setRouteOutcome(save.storyVersion === 2 ? (save.routeOutcome ?? null) : null);
+        setRouteResolved(save.storyVersion === 2 && Boolean(save.routeResolved));
         setAgCount(save.agCount ?? 0);
         setCollectedFinds(save.collectedFinds ?? []);
         setFindCounts(save.findCounts ?? {});
@@ -123,19 +126,18 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces }));
-  }, [agCount, area, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces }));
+  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
     if (area === "northMeadow") return routeResolved ? "The northern route is recorded. Continue toward Torren." : "Follow the singing grass and discover where the uncertain path leads.";
     if (area === "southStones") return routeResolved ? "The southern route is recorded. Continue toward Torren." : "Follow the standing stones across the dependable ridge.";
-    if (area === "eastRoad") {
-      if (!eastFound.includes("waystone")) return "Use the map to find the first ancient waystone.";
-      if (!eastFound.includes("restGrove")) return "Follow the river bend to the sheltered grove.";
-      if (!eastFound.includes("duneOutlook")) return "Climb to the overlook where the Sand Hills begin.";
-      return "A desert traveler waits at the overlook.";
-    }
+    if (area === "storm") return "Find shelter in the broken storm and anchor the three without fighting the sky.";
+    if (area === "shallows") return "Listen for the safe rhythm hidden inside the Churning Shallows.";
+    if (area === "finder") return chapterEight.includes("constellation") ? "Search the edge of the dunes for the Finder's Stone." : "Read the constellation marks on the travelers' parchment.";
+    if (area === "bridge") return "Complete the obsidian bridge by answering the Old Ones' riddle.";
+    if (area === "torrenMeadow") return "A regional traveler waits beyond the completed bridge.";
     if (!metLemme) return "Find Elder Lemme beneath the Crystal Tree.";
     if (!inventory.includes("satchel")) return "Follow the golden guide to the travel satchel.";
     if (!inventory.includes("riverBead")) return "Find a small trinket suitable for friendly trade.";
@@ -147,19 +149,18 @@ export default function Home() {
   const objectiveId = useMemo(() => {
     if (area === "northMeadow") return "northOutcome";
     if (area === "southStones") return "southOutcome";
-    if (area === "eastRoad") {
-      if (!eastFound.includes("waystone")) return "waystone";
-      if (!eastFound.includes("restGrove")) return "restGrove";
-      if (!eastFound.includes("duneOutlook")) return "duneOutlook";
-      return "krak";
-    }
+    if (area === "storm") return "stormAnchor";
+    if (area === "shallows") return "riverPattern";
+    if (area === "finder") return chapterEight.includes("constellation") ? "finderStone" : "constellation";
+    if (area === "bridge") return "bridgeRiddle";
+    if (area === "torrenMeadow") return "krak";
     if (!metLemme) return "lemme";
     if (!inventory.includes("satchel")) return "satchel";
     if (!inventory.includes("riverBead")) return "trinket";
     if (!traded) return "trader";
     if (!complete) return (["roots", "water", "fire"] as const).find((id) => !found.includes(id)) ?? "gate";
     return "gate";
-  }, [area, complete, eastFound, found, inventory, metLemme, traded]);
+  }, [area, chapterEight, complete, found, inventory, metLemme, traded]);
 
   const interact = (id: string) => {
     if (id.startsWith("ag-") && !collectedFinds.includes(id)) {
@@ -167,7 +168,7 @@ export default function Home() {
       setCollectedFinds((current) => [...current, id]);
       setAgCount(next);
       if (agCount === 0) setEncounter("agLore");
-      else if (next === 12) setEncounter("silverLore");
+      else if (next === 12) setEncounter("agQuestion");
       return;
     }
     if (id.startsWith("find-") && !collectedFinds.includes(id)) {
@@ -189,10 +190,12 @@ export default function Home() {
     }
     if (id === "lemme") setEncounter("lemme");
     else if (id === "gate") setEncounter("gate");
-    else if ((id === "waystone" || id === "restGrove" || id === "duneOutlook") && area === "eastRoad" && !eastFound.includes(id)) {
-      setEastFound((current) => [...current, id]);
-      setEncounter(id);
-    } else if (id === "krak" && area === "eastRoad" && eastFound.includes("duneOutlook")) {
+    else if (id === "stormAnchor" && area === "storm") setEncounter("stormAnchor");
+    else if (id === "riverPattern" && area === "shallows") setEncounter("riverPattern");
+    else if (id === "constellation" && area === "finder" && !chapterEight.includes(id)) setEncounter("constellation");
+    else if (id === "finderStone" && area === "finder" && chapterEight.includes("constellation")) setEncounter("finderStone");
+    else if (id === "bridgeRiddle" && area === "bridge") setEncounter("bridgeRiddle");
+    else if (id === "krak" && area === "torrenMeadow") {
       setEncounter("krak");
     } else if ((id === "northOutcome" || id === "southOutcome") && !routeResolved) {
       if (routeOutcome === "detour") setInventory((current) => current.filter((item) => item !== "journeyBread"));
@@ -225,24 +228,35 @@ export default function Home() {
 
   const travelEast = () => {
     setEncounter(null);
+    setPendingArea("storm");
     setAreaTransition(true);
   };
 
-  const enterEastRoad = () => {
-    setArea("eastRoad");
+  const openArea = (next: Area, completed?: string) => {
+    if (completed) setChapterEight((current) => current.includes(completed) ? current : [...current, completed]);
+    setEncounter(null);
+    setPendingArea(next);
+    setAreaTransition(true);
+  };
+
+  const enterPendingArea = () => {
+    if (pendingArea) setArea(pendingArea);
     setAreaTransition(false);
+    setPendingArea(null);
   };
 
   const chooseRoute = (choice: "north" | "south") => {
     setRouteChoice(choice);
     setRouteOutcome(choice === "north" ? (Math.random() < .55 ? "discovery" : "detour") : "steady");
     setEncounter(null);
+    setPendingArea(choice === "north" ? "northMeadow" : "southStones");
     setAreaTransition(true);
   };
 
-  const enterChosenRoute = () => {
-    setArea(routeChoice === "north" ? "northMeadow" : "southStones");
-    setAreaTransition(false);
+  const areaNames: Record<Area, string> = {
+    meeting: "The Great Meeting Place", storm: "The Broken Sky", shallows: "The Churning Shallows",
+    finder: "The Edge of the Great Dunes", bridge: "The Obsidian Crossing",
+    torrenMeadow: "The Meadow Beyond", northMeadow: "The Singing Grass Route", southStones: "The Standing Stone Route",
   };
 
   return (
@@ -254,6 +268,7 @@ export default function Home() {
               found={found}
               area={area}
               eastFound={eastFound}
+              chapterEight={chapterEight}
               collectedFinds={collectedFinds}
               metLemme={metLemme}
               hasSatchel={inventory.includes("satchel")}
@@ -268,7 +283,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal">R</div>
-                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "The Desert Paths"}</span><strong>{area === "meeting" ? "The Great Meeting Place" : area === "eastRoad" ? "The Whispering East Road" : area === "northMeadow" ? "The Singing Grass Route" : "The Standing Stone Route"}</strong></div>
+                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "Chapter Eight"}</span><strong>{areaNames[area]}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
@@ -426,18 +441,66 @@ export default function Home() {
           </div>
         )}
 
-        {(encounter === "waystone" || encounter === "restGrove" || encounter === "duneOutlook") && (
+        {encounter === "stormAnchor" && (
           <div className="modal-layer">
             <article className="discovery-dialog region-discovery">
-              <div className="lesson-emblem">{encounter === "waystone" ? "⌖" : encounter === "restGrove" ? "♧" : "△"}</div>
-              <p className="kicker">The Whispering East Road</p>
-              <h2>{encounter === "waystone" ? "The First Waystone" : encounter === "restGrove" ? "A Place to Rest" : "The Sand Hills Revealed"}</h2>
-              <p>{encounter === "waystone"
-                ? "The marks on the stone match the map in the satchel. The old road bends toward the singing river."
-                : encounter === "restGrove"
-                  ? "A shelter ribbon hangs from a low branch. Friendly travelers may rest here without spending their provisions."
-                  : "Beyond the ridge, the land changes into a vast amber sea. The first desert paths wait beneath the moving sand."}</p>
-              <button className="primary" onClick={() => setEncounter(null)}>Continue exploring</button>
+              <div className="lesson-emblem">≈</div>
+              <p className="kicker">The Broken Sky · Ma Yan's test</p>
+              <h2>Protection is not the same as force.</h2>
+              <p>The gale claws at all three travelers. Ma Yan anchors his walking staff in the clay, bends with the wind, and shields his friends without trying to defeat the sky.</p>
+              <button className="primary" onClick={() => openArea("shallows", "stormAnchor")}>Hold together and cross the storm <span>→</span></button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "riverPattern" && (
+          <div className="modal-layer">
+            <article className="riddle-dialog">
+              <p className="kicker">The Churning Shallows · Sef's test</p>
+              <h2>Which rhythm makes a safe crossing?</h2>
+              <p className="riddle">The currents fight one another, but every third wave turns toward the center boulder. When should the travelers move?</p>
+              <div className="answers">
+                <button onClick={() => setRiddleResult("wrong")}>Rush between waves</button>
+                <button onClick={() => setRiddleResult("right")}>Move with every third wave</button>
+                <button onClick={() => setRiddleResult("wrong")}>Fly above the spray</button>
+              </div>
+              {riddleResult === "wrong" && <p className="try-again">Sef watches again. “The river repeats itself. Listen for the pattern.”</p>}
+              {riddleResult === "right" && <button className="primary" onClick={() => { setRiddleResult("idle"); openArea("finder", "riverPattern"); }}>Cross together <span>→</span></button>}
+            </article>
+          </div>
+        )}
+
+        {(encounter === "constellation" || encounter === "finderStone") && (
+          <div className="modal-layer">
+            <article className="discovery-dialog region-discovery">
+              <div className="lesson-emblem">{encounter === "constellation" ? "✧" : "⌖"}</div>
+              <p className="kicker">At the edge of the Great Dunes</p>
+              <h2>{encounter === "constellation" ? "A Map Written Above" : "The Finder's Stone"}</h2>
+              <p>{encounter === "constellation"
+                ? "Sef recognizes constellations in the old parchment. Their path is hidden by day, but under moonlight the river's reflection points toward Torren—and toward a stone no living traveler has yet explained."
+                : "The stone answers the constellation map with a quiet blue pulse. What is it? What was it made to find? The satchel records the questions, but the stone keeps its purpose secret for now."}</p>
+              <button className="primary" onClick={() => encounter === "constellation"
+                ? (setChapterEight((current) => current.includes("constellation") ? current : [...current, "constellation"]), setEncounter(null))
+                : openArea("bridge", "finderStone")}>
+                {encounter === "constellation" ? "Follow the reflected stars" : "Carry the unanswered question"} <span>→</span>
+              </button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "bridgeRiddle" && (
+          <div className="modal-layer">
+            <article className="riddle-dialog">
+              <p className="kicker">The Obsidian Crossing</p>
+              <h2>The bridge asks for a remembered thing.</h2>
+              <p className="riddle">“I have a spine, but no bones to break. I have leaves, but no roots in the lake. I speak of the dawn, yet never breathe. What am I?”</p>
+              <div className="answers">
+                <button onClick={() => setRiddleResult("wrong")}>A whispering tree</button>
+                <button onClick={() => setRiddleResult("right")}>A book</button>
+                <button onClick={() => setRiddleResult("wrong")}>A mountain path</button>
+              </div>
+              {riddleResult === "wrong" && <p className="try-again">The blue ring waits patiently. A mistaken answer closes no door forever.</p>}
+              {riddleResult === "right" && <button className="primary" onClick={() => { setRiddleResult("idle"); openArea("torrenMeadow", "bridgeRiddle"); }}>Complete the bridge <span>→</span></button>}
             </article>
           </div>
         )}
@@ -478,15 +541,15 @@ export default function Home() {
           </div>
         )}
 
-        {(encounter === "agLore" || encounter === "silverLore") && (
+        {(encounter === "agLore" || encounter === "agQuestion") && (
           <div className="modal-layer">
             <article className="discovery-dialog ag-discovery">
               <div className="ag-stone">Ag</div>
-              <p className="kicker">{encounter === "agLore" ? "An ancient mineral mark" : "The younger name revealed"}</p>
-              <h2>{encounter === "agLore" ? "The First Stone of Ag" : "Ag Is Silver"}</h2>
+              <p className="kicker">{encounter === "agLore" ? "An ancient mineral mark" : "The question deepens"}</p>
+              <h2>{encounter === "agLore" ? "The First Stone of Ag" : "Why Do the Stones Answer One Another?"}</h2>
               <p>{encounter === "agLore"
-                ? "The mark Ag appears in the earliest lore beside rivers, mountain veins, and roots of old trees. The keepers taught only that what joins two truths must be strong without silencing either one."
-                : "Sef recognizes the pale gleam from later records: younger generations call Ag silver. Its strength does not rule Day or Night—it binds both safely to the oak."}</p>
+                ? "The mark Ag appears in the earliest lore beside rivers, mountain veins, and roots of old trees. What is it? What was it placed here to do? For now, the stone offers only its name."
+                : "Twelve stones now share the same pale gleam and quiet resonance. Why do they appear beside water, mountain veins, and ancient roots? The pattern matters, but its meaning is not yet ready to reveal itself."}</p>
               <div className="ag-progress"><span style={{width:`${Math.min(100,(agCount/AG_GOAL)*100)}%`}} /><b>{agCount} / {AG_GOAL} Ag stones</b></div>
               <button className="primary" onClick={() => setEncounter(null)}>Place it in the satchel</button>
             </article>
@@ -522,10 +585,15 @@ export default function Home() {
           <div className="area-transition">
             <div>
               <p className="kicker">A new region opens</p>
-              <h2>{routeChoice ? routeChoice === "north" ? "The Singing Grass Route" : "The Standing Stone Route" : "The Whispering East Road"}</h2>
-              <p>{routeChoice ? "The choice is made. The landscape turns, and the journey now remembers the direction chosen." : "The eastern stones separate, revealing a road through deep woodland, river bends, resting groves, and the first distant view of the Sand Hills."}</p>
+              <h2>{pendingArea ? areaNames[pendingArea] : "The Path Ahead"}</h2>
+              <p>{pendingArea === "storm" ? "At first light, an unnatural gale breaks across the lowlands. The three must learn to travel as one."
+                : pendingArea === "shallows" ? "Beyond the wind, black water churns in conflicting currents. A safe rhythm is hidden inside the noise."
+                : pendingArea === "finder" ? "The river is behind them. Constellations and moonlit reflections now point toward the Great Dunes."
+                : pendingArea === "bridge" ? "The Finder's Stone leads to a canyon, an unfinished obsidian bridge, and a ring of blue fire."
+                : pendingArea === "torrenMeadow" ? "The bridge locks into place. Beyond it, the sand gathers into the shape of a waiting traveler."
+                : "The choice is made. The landscape turns, and the journey remembers the direction chosen."}</p>
               <p className="region-scale">A region twelve times larger than the first clearing</p>
-              <button className="primary" onClick={routeChoice ? enterChosenRoute : enterEastRoad}>Step onto the new path <span>→</span></button>
+              <button className="primary" onClick={enterPendingArea}>Step onto the new path <span>→</span></button>
             </div>
           </div>
         )}
@@ -553,7 +621,7 @@ export default function Home() {
               <button className="close" onClick={() => setSatchelOpen(false)} aria-label="Close satchel">×</button>
               <div className="satchel-heading"><span>◒</span><div><p className="kicker">Traveler's inventory</p><h2>Remy's Side Satchel</h2></div></div>
               <div className="inventory-grid">
-                <section className="inventory-item ag-stack"><i>Ag</i><div><span>Relic binding · stacked</span><strong>Stones of Ag × {agCount}</strong><p>{agCount < 12 ? "An ancient mineral whose younger name remains unknown." : "Silver—the binding power that will join the Staff's truths without silencing either."}</p></div></section>
+                <section className="inventory-item ag-stack"><i>Ag</i><div><span>Unidentified ancient stones · stacked</span><strong>Stones of Ag × {agCount}</strong><p>The stones share a pale gleam and a quiet resonance. Their later name and true purpose remain unknown.</p></div></section>
                 <section className="inventory-item relic-stack"><i>✧</i><div><span>Relic memories</span><strong>Staff fragments × {relicPieces.length}</strong><p>Each explored region holds one piece of the knowledge surrounding the Staff of Dreams.</p></div></section>
                 {Object.entries(findCounts).map(([id,count]) => {
                   const item = itemCatalog[id];
