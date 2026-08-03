@@ -2,64 +2,108 @@
 
 import { Canvas, ThreeEvent, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-const trees = [
-  [-11, -9], [-8, -10], [-5, -10], [-2, -11], [2, -11], [6, -10], [10, -9],
-  [-13, -5], [-12, -1], [-12, 4], [-10, 8], [-7, 10], [-3, 11], [2, 11],
-  [7, 10], [11, 8], [13, 5], [13, 0], [12, -5], [-8, 7], [9, -6], [-7, -6],
+type SpotId = "lemme" | "roots" | "water" | "fire" | "gate";
+
+const treePositions = [
+  [-14, -11], [-10, -12], [-6, -13], [-2, -13], [3, -13], [8, -12], [13, -10],
+  [-15, -6], [-15, -1], [-15, 5], [-12, 10], [-8, 12], [-3, 13], [3, 13],
+  [9, 12], [14, 8], [15, 3], [15, -3], [12, -7], [-11, 7], [11, -7], [-9, -8],
 ] as const;
 
-const stones = [
-  [-2.7, 1.2], [-1.8, 2.4], [-.4, 2.9], [1.1, 2.7], [2.3, 1.9],
-  [2.8, .5], [2.5, -1], [1.5, -2.2], [0, -2.8], [-1.5, -2.4], [-2.5, -1.2],
-] as const;
+const ringStones = Array.from({ length: 12 }, (_, index) => {
+  const angle = (index / 12) * Math.PI * 2;
+  return [Math.cos(angle) * 4.2, Math.sin(angle) * 4.2] as const;
+});
+
+const spots: { id: SpotId; position: [number, number, number]; label: string }[] = [
+  { id: "lemme", position: [-2.8, 0, 1.5], label: "Elder Lemme" },
+  { id: "roots", position: [-8.2, 0, -3.8], label: "First Thicket soil" },
+  { id: "water", position: [-8.4, 0, 5.8], label: "Lake reflection" },
+  { id: "fire", position: [7.8, 0, 5.2], label: "Mountain flame" },
+  { id: "gate", position: [8.6, 0, -4.5], label: "Eastern path" },
+];
 
 function Tree({ x, z, scale = 1 }: { x: number; z: number; scale?: number }) {
-  return <group position={[x, 0, z]} scale={scale}>
-    <mesh position={[0, 1.2, 0]} castShadow><cylinderGeometry args={[.28, .38, 2.4, 7]} /><meshStandardMaterial color="#493422" roughness={1} /></mesh>
-    <mesh position={[0, 3.1, 0]} castShadow><coneGeometry args={[1.45, 3.2, 7]} /><meshStandardMaterial color="#255c3b" roughness={.92} /></mesh>
-    <mesh position={[0, 4.25, 0]} castShadow><coneGeometry args={[1.05, 2.5, 7]} /><meshStandardMaterial color="#367950" roughness={.9} /></mesh>
-  </group>;
+  return (
+    <group position={[x, 0, z]} scale={scale}>
+      <mesh position={[0, 1.35, 0]} castShadow><cylinderGeometry args={[.28, .44, 2.7, 8]} /><meshStandardMaterial color="#4b3421" roughness={1} /></mesh>
+      <mesh position={[0, 3.2, 0]} castShadow><coneGeometry args={[1.55, 3.25, 8]} /><meshStandardMaterial color="#1f5739" roughness={.95} /></mesh>
+      <mesh position={[0, 4.5, 0]} castShadow><coneGeometry args={[1.15, 2.6, 8]} /><meshStandardMaterial color="#357451" roughness={.92} /></mesh>
+    </group>
+  );
 }
 
 function CrystalTree() {
-  return <group position={[0, 0, 0]}>
-    <mesh position={[0, 2.3, 0]} castShadow><cylinderGeometry args={[.6, .92, 4.6, 9]} /><meshStandardMaterial color="#59402d" roughness={.88} /></mesh>
-    <mesh position={[0, 5.1, 0]} castShadow><icosahedronGeometry args={[2.65, 2]} /><meshStandardMaterial color="#7758ae" emissive="#5d3e98" emissiveIntensity={1.5} roughness={.38} /></mesh>
-    <mesh position={[-1.7, 4.7, .2]} castShadow><icosahedronGeometry args={[1.35, 1]} /><meshStandardMaterial color="#8b6ac2" emissive="#6747a0" emissiveIntensity={1.2} /></mesh>
-    <mesh position={[1.65, 4.8, -.1]} castShadow><icosahedronGeometry args={[1.4, 1]} /><meshStandardMaterial color="#9a79ce" emissive="#6c4da6" emissiveIntensity={1.25} /></mesh>
-    <pointLight position={[0, 5, 0]} color="#b994ff" intensity={45} distance={15} />
-    <Sparkles count={45} scale={[6, 6, 6]} size={2.4} speed={.35} color="#e2d2ff" />
-  </group>;
+  const crown = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (crown.current) crown.current.rotation.y = Math.sin(clock.elapsedTime * .15) * .08;
+  });
+  return (
+    <group position={[0, 0, 0]}>
+      <mesh position={[0, 2.5, 0]} castShadow><cylinderGeometry args={[.62, 1.05, 5, 11]} /><meshStandardMaterial color="#55402e" roughness={.9} /></mesh>
+      <group ref={crown} position={[0, 5.1, 0]}>
+        {[[0, .4, 0, 2.4], [-1.8, 0, .25, 1.5], [1.8, .1, -.15, 1.55], [0, .1, 1.6, 1.35], [.1, .2, -1.55, 1.4]].map(([x,y,z,s], index) => (
+          <mesh key={index} position={[x,y,z]} castShadow><icosahedronGeometry args={[s, 1]} /><meshStandardMaterial color={index % 2 ? "#9674c8" : "#7660b4"} emissive="#62449c" emissiveIntensity={1.25} roughness={.38} /></mesh>
+        ))}
+      </group>
+      <pointLight position={[0, 6, 0]} color="#c5a7ff" intensity={55} distance={17} />
+      <Sparkles count={85} scale={[7, 8, 7]} size={2.8} speed={.28} color="#f1e5ff" />
+    </group>
+  );
 }
 
-function MeetingHall() {
-  return <group position={[8, 0, 3]}>
-    <mesh position={[0, .35, 0]} castShadow receiveShadow><boxGeometry args={[4.4, .7, 3.6]} /><meshStandardMaterial color="#b7aa88" roughness={.9} /></mesh>
-    <mesh position={[0, 1.7, 0]} castShadow><boxGeometry args={[3.6, 2.1, 2.9]} /><meshStandardMaterial color="#d4c9aa" roughness={.82} /></mesh>
-    <mesh position={[0, 3, 0]} castShadow rotation={[0, Math.PI / 4, 0]}><coneGeometry args={[2.85, 1.7, 4]} /><meshStandardMaterial color="#73664d" roughness={.92} /></mesh>
-    <mesh position={[0, 1.2, 1.5]}><boxGeometry args={[.8, 1.7, .16]} /><meshStandardMaterial color="#392b25" /></mesh>
-    {[-1.4, 1.4].map((x) => <mesh key={x} position={[x, 1.3, 1.5]}><boxGeometry args={[.55, .7, .14]} /><meshStandardMaterial color="#8fd2d0" emissive="#5a9595" emissiveIntensity={.5} /></mesh>)}
-  </group>;
+function Lemme() {
+  return (
+    <group position={[-2.8, 0, 1.5]}>
+      <mesh position={[0, .8, 0]} castShadow><capsuleGeometry args={[.28, .8, 6, 10]} /><meshStandardMaterial color="#d8d1b9" roughness={.75} /></mesh>
+      <mesh position={[0, 1.55, 0]} castShadow><sphereGeometry args={[.31, 16, 14]} /><meshStandardMaterial color="#e5c6a8" roughness={.78} /></mesh>
+      <mesh position={[-.38, 1, -.05]} rotation={[0, .35, -.45]}><circleGeometry args={[.72, 22]} /><meshStandardMaterial color="#eee6d1" transparent opacity={.64} side={THREE.DoubleSide} /></mesh>
+      <mesh position={[.38, 1, -.05]} rotation={[0, -.35, .45]}><circleGeometry args={[.72, 22]} /><meshStandardMaterial color="#eee6d1" transparent opacity={.64} side={THREE.DoubleSide} /></mesh>
+      <pointLight position={[0, 1.2, 0]} intensity={5} distance={4} color="#fff0bf" />
+    </group>
+  );
 }
 
-function Hero({ onDiscover, found, clickTarget }: { onDiscover: (id: string) => void; found: string[]; clickTarget: [number, number] | null }) {
+function Hall() {
+  return (
+    <group position={[7.4, 0, 4.3]} rotation={[0, -.45, 0]}>
+      <mesh position={[0, .32, 0]} castShadow receiveShadow><boxGeometry args={[4.2, .64, 3.3]} /><meshStandardMaterial color="#a99d80" roughness={.95} /></mesh>
+      {[-1.55, 1.55].map((x) => <mesh key={x} position={[x, 1.4, 1.25]} castShadow><cylinderGeometry args={[.28, .35, 2.3, 8]} /><meshStandardMaterial color="#c8bea5" /></mesh>)}
+      <mesh position={[0, 1.35, 0]} castShadow><boxGeometry args={[3.5, 2.1, 2.6]} /><meshStandardMaterial color="#d4c9aa" roughness={.9} /></mesh>
+      <mesh position={[0, 2.8, 0]} rotation={[0, Math.PI / 4, 0]} castShadow><coneGeometry args={[2.65, 1.6, 4]} /><meshStandardMaterial color="#625641" roughness={1} /></mesh>
+      <mesh position={[0, 1.1, 1.35]}><boxGeometry args={[.85, 1.65, .13]} /><meshStandardMaterial color="#30231f" /></mesh>
+    </group>
+  );
+}
+
+function InteractionMarker({ spot, found, available }: { spot: typeof spots[number]; found: string[]; available: boolean }) {
+  const hidden = (spot.id === "roots" || spot.id === "water" || spot.id === "fire") && found.includes(spot.id);
+  if (hidden) return null;
+  return (
+    <group position={spot.position}>
+      <Sparkles count={available ? 13 : 5} scale={[1.2, 2, 1.2]} size={available ? 4 : 2} speed={.5} color={available ? "#f4d985" : "#93a39c"} />
+      <Html position={[0, 2.1, 0]} center distanceFactor={13}><div className={`world-label ${available ? "" : "muted"}`}>{spot.label}</div></Html>
+    </group>
+  );
+}
+
+function Hero({ target, onInteract, enabled }: { target: [number, number] | null; onInteract: (id: SpotId) => void; enabled: (id: SpotId) => boolean }) {
   const group = useRef<THREE.Group>(null);
-  const target = useRef(new THREE.Vector3(0, 0, 7));
+  const destination = useRef(new THREE.Vector3(0, 0, 8));
   const keys = useRef<Record<string, boolean>>({});
+  const cooldown = useRef<string | null>(null);
   const { camera } = useThree();
 
   useEffect(() => {
-    const down = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; };
-    const up = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false; };
+    const down = (event: KeyboardEvent) => { keys.current[event.key.toLowerCase()] = true; };
+    const up = (event: KeyboardEvent) => { keys.current[event.key.toLowerCase()] = false; };
     addEventListener("keydown", down); addEventListener("keyup", up);
     return () => { removeEventListener("keydown", down); removeEventListener("keyup", up); };
   }, []);
-  useEffect(() => {
-    if (clickTarget) target.current.set(clickTarget[0], 0, clickTarget[1]);
-  }, [clickTarget]);
+  useEffect(() => { if (target) destination.current.set(target[0], 0, target[1]); }, [target]);
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -68,66 +112,78 @@ function Hero({ onDiscover, found, clickTarget }: { onDiscover: (id: string) => 
       0,
       Number(keys.current.s || keys.current.arrowdown) - Number(keys.current.w || keys.current.arrowup),
     );
-    if (direction.lengthSq()) target.current.copy(group.current.position).add(direction.normalize().multiplyScalar(2.3));
-    const travel = target.current.clone().sub(group.current.position);
-    if (travel.length() > .08) {
-      group.current.position.add(travel.normalize().multiplyScalar(Math.min(4.3 * delta, travel.length())));
+    if (direction.lengthSq()) destination.current.copy(group.current.position).add(direction.normalize().multiplyScalar(2.4));
+    const travel = destination.current.clone().sub(group.current.position);
+    if (travel.length() > .07) {
+      group.current.position.add(travel.normalize().multiplyScalar(Math.min(4.1 * delta, travel.length())));
       group.current.rotation.y = Math.atan2(travel.x, travel.z);
     }
-    group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -12, 12);
-    group.current.position.z = THREE.MathUtils.clamp(group.current.position.z, -10, 10);
-    const camTarget = group.current.position.clone().add(new THREE.Vector3(15, 19, 15));
-    camera.position.lerp(camTarget, 1 - Math.pow(.001, delta));
-    camera.lookAt(group.current.position.x, 0, group.current.position.z);
-    const spots = [{ id: "staff", p: new THREE.Vector3(0, 0, 0) }, { id: "loom", p: new THREE.Vector3(8, 0, 3) }, { id: "stag", p: new THREE.Vector3(-7, 0, 3) }];
-    spots.forEach((spot) => {
-      if (!found.includes(spot.id) && group.current!.position.distanceTo(spot.p) < 1.55) onDiscover(spot.id);
-    });
+    group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -13, 13);
+    group.current.position.z = THREE.MathUtils.clamp(group.current.position.z, -11, 11);
+    camera.position.lerp(group.current.position.clone().add(new THREE.Vector3(14, 17, 17)), 1 - Math.pow(.002, delta));
+    camera.lookAt(group.current.position.x, .5, group.current.position.z);
+    const near = spots.find((spot) => enabled(spot.id) && group.current!.position.distanceTo(new THREE.Vector3(...spot.position)) < 1.55);
+    if (near && cooldown.current !== near.id) {
+      cooldown.current = near.id;
+      onInteract(near.id);
+    }
+    if (!near) cooldown.current = null;
   });
 
-  return <group ref={group} position={[0, 0, 7]}>
-    <mesh position={[0, .72, 0]} castShadow><capsuleGeometry args={[.28, .72, 5, 8]} /><meshStandardMaterial color="#6e4d82" roughness={.65} /></mesh>
-    <mesh position={[0, 1.45, 0]} castShadow><sphereGeometry args={[.32, 14, 12]} /><meshStandardMaterial color="#edcfb2" roughness={.78} /></mesh>
-    <mesh position={[-.34, .92, -.08]} rotation={[0, .35, -.45]}><circleGeometry args={[.62, 16]} /><meshStandardMaterial color="#bbdddc" transparent opacity={.72} side={THREE.DoubleSide} /></mesh>
-    <mesh position={[.34, .92, -.08]} rotation={[0, -.35, .45]}><circleGeometry args={[.62, 16]} /><meshStandardMaterial color="#bbdddc" transparent opacity={.72} side={THREE.DoubleSide} /></mesh>
-    <pointLight position={[0, 1, 0]} color="#d6c3ff" intensity={4} distance={3} />
-  </group>;
+  return (
+    <group ref={group} position={[0, 0, 8]}>
+      <mesh position={[0, .73, 0]} castShadow><capsuleGeometry args={[.29, .75, 6, 10]} /><meshStandardMaterial color="#704b83" roughness={.65} /></mesh>
+      <mesh position={[0, 1.48, 0]} castShadow><sphereGeometry args={[.32, 16, 14]} /><meshStandardMaterial color="#edceb0" roughness={.74} /></mesh>
+      <mesh position={[0, 1.56, -.15]}><sphereGeometry args={[.33, 14, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#663c2c" /></mesh>
+      {[-1, 1].map((side) => <mesh key={side} position={[side * .36, .95, -.08]} rotation={[0, -side * .38, side * .5]}><circleGeometry args={[.64, 18]} /><meshStandardMaterial color="#c9e7e5" transparent opacity={.72} side={THREE.DoubleSide} /></mesh>)}
+      <mesh position={[.32, .55, .03]} rotation={[0, 0, -.2]}><boxGeometry args={[.12, .65, .13]} /><meshStandardMaterial color="#aa6a34" metalness={.4} roughness={.5} /></mesh>
+      <pointLight position={[0, 1, 0]} color="#ddc8ff" intensity={4} distance={3.5} />
+    </group>
+  );
 }
 
-function World({ onDiscover, found }: { onDiscover: (id: string) => void; found: string[] }) {
-  const [pointer, setPointer] = useState<[number, number] | null>(null);
-  const handleGround = (e: ThreeEvent<PointerEvent>) => {
-    e.stopPropagation();
-    setPointer([e.point.x, e.point.z]);
+function World({ found, metLemme, questComplete, onInteract }: { found: string[]; metLemme: boolean; questComplete: boolean; onInteract: (id: SpotId) => void }) {
+  const [target, setTarget] = useState<[number, number] | null>(null);
+  const enabled = useMemo(() => (id: SpotId) => id === "lemme" || id === "gate" || metLemme, [metLemme]);
+  const handleGround = (event: ThreeEvent<PointerEvent>) => {
+    event.stopPropagation();
+    setTarget([event.point.x, event.point.z]);
   };
-  return <>
-    <color attach="background" args={["#b8d4cd"]} /><fog attach="fog" args={["#b8d4cd", 22, 48]} />
-    <ambientLight intensity={1.6} /><directionalLight position={[9, 18, 7]} intensity={3.2} color="#fff2d1" castShadow shadow-mapSize={[2048, 2048]} />
-    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={handleGround}>
-      <planeGeometry args={[34, 30, 1, 1]} /><meshStandardMaterial color="#4f8b5f" roughness={1} />
-    </mesh>
-    <mesh rotation={[-Math.PI / 2, 0, -.18]} position={[0, .025, 2]} receiveShadow onPointerDown={handleGround}>
-      <planeGeometry args={[4.2, 29]} /><meshStandardMaterial color="#b69a69" roughness={1} />
-    </mesh>
-    <mesh rotation={[-Math.PI / 2, 0, .1]} position={[-7, .04, 1]}>
-      <planeGeometry args={[2.6, 30]} /><meshStandardMaterial color="#5ca8b0" roughness={.34} metalness={.08} />
-    </mesh>
-    {trees.map(([x, z], index) => <Tree key={index} x={x} z={z} scale={.85 + (index % 4) * .08} />)}
-    {stones.map(([x, z], index) => <mesh key={index} position={[x, .22, z]} castShadow><cylinderGeometry args={[.3, .42, .44, 7]} /><meshStandardMaterial color="#8e8a7e" roughness={1} /></mesh>)}
-    <CrystalTree /><MeetingHall />
-    <group position={[-7, .15, 3]}><mesh castShadow><icosahedronGeometry args={[.6, 1]} /><meshStandardMaterial color="#d5e1df" emissive="#9fb8bd" emissiveIntensity={.4} /></mesh></group>
-    {!found.includes("staff") && <Html position={[0, 7.8, 0]} center><div className="world-label">The Great Tree</div></Html>}
-    {!found.includes("loom") && <Html position={[8, 4.6, 3]} center><div className="world-label">Hall of Wisdom</div></Html>}
-    {!found.includes("stag") && <Html position={[-7, 1.6, 3]} center><div className="world-label">Silver hoofprints</div></Html>}
-    {pointer && <mesh position={[pointer[0], .08, pointer[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.25, .38, 24]} /><meshBasicMaterial color="#f0d88a" transparent opacity={.8} /></mesh>}
-    <Hero onDiscover={onDiscover} found={found} clickTarget={pointer} />
-    <ContactShadows position={[0, .06, 0]} opacity={.32} scale={34} blur={2.2} far={20} />
-    <Environment preset="forest" environmentIntensity={.32} />
-  </>;
+  return (
+    <>
+      <color attach="background" args={["#91b8ad"]} /><fog attach="fog" args={["#91b8ad", 23, 47]} />
+      <ambientLight intensity={1.45} /><hemisphereLight args={["#e6f5ef", "#263f2d", 1.5]} />
+      <directionalLight position={[9, 18, 8]} intensity={3.2} color="#fff0c8" castShadow shadow-mapSize={[2048, 2048]} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={handleGround}>
+        <planeGeometry args={[38, 34]} /><meshStandardMaterial color="#467d54" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, -.11]} position={[2.8, .025, -2]} receiveShadow onPointerDown={handleGround}>
+        <planeGeometry args={[3.2, 28]} /><meshStandardMaterial color="#b49a6d" roughness={1} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, .08]} position={[-8.2, .04, 1]} onPointerDown={handleGround}>
+        <planeGeometry args={[2.8, 29]} /><meshStandardMaterial color="#4f9da6" roughness={.3} metalness={.08} />
+      </mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .05, 0]} receiveShadow onPointerDown={handleGround}>
+        <ringGeometry args={[4.7, 6.1, 48]} /><meshStandardMaterial color="#82785f" roughness={1} />
+      </mesh>
+      {treePositions.map(([x, z], index) => <Tree key={index} x={x} z={z} scale={.82 + (index % 4) * .09} />)}
+      {ringStones.map(([x, z], index) => <mesh key={index} position={[x, .5, z]} castShadow><cylinderGeometry args={[.34, .46, 1, 8]} /><meshStandardMaterial color="#8d897d" roughness={1} /></mesh>)}
+      <CrystalTree /><Hall /><Lemme />
+      <group position={[-8.2, .2, -3.8]}><mesh castShadow><dodecahedronGeometry args={[.42]} /><meshStandardMaterial color="#496a3c" emissive="#314d2a" emissiveIntensity={.4} /></mesh></group>
+      <group position={[-8.4, .2, 5.8]}><mesh rotation={[-Math.PI / 2,0,0]}><ringGeometry args={[.24,.43,24]} /><meshBasicMaterial color="#c3edf0" /></mesh></group>
+      <group position={[7.8, .25, 5.2]}><mesh><octahedronGeometry args={[.48]} /><meshStandardMaterial color="#e36c34" emissive="#ff7a32" emissiveIntensity={2.2} /></mesh><pointLight intensity={7} distance={4} color="#ff8840" /></group>
+      <group position={[8.6, 0, -4.5]}>
+        {[-1, 1].map((side) => <mesh key={side} position={[side * 1.05, 1.5, 0]} castShadow><boxGeometry args={[.65, 3, .75]} /><meshStandardMaterial color={questComplete ? "#a18cba" : "#77756d"} emissive={questComplete ? "#5a3d82" : "#000000"} emissiveIntensity={questComplete ? .7 : 0} /></mesh>)}
+      </group>
+      {spots.map((spot) => <InteractionMarker key={spot.id} spot={spot} found={found} available={enabled(spot.id)} />)}
+      {target && <mesh position={[target[0], .08, target[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.23, .37, 28]} /><meshBasicMaterial color="#f2d782" transparent opacity={.85} /></mesh>}
+      <Hero target={target} onInteract={onInteract} enabled={enabled} />
+      <ContactShadows position={[0, .06, 0]} opacity={.34} scale={38} blur={2.4} far={22} />
+      <Environment preset="forest" environmentIntensity={.28} />
+    </>
+  );
 }
 
-export function ThreeWorld({ onDiscover, found }: { onDiscover: (id: string) => void; found: string[] }) {
-  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [15, 19, 22], fov: 42, near: .1, far: 100 }}>
-    <World onDiscover={onDiscover} found={found} />
-  </Canvas>;
+export function ThreeWorld(props: { found: string[]; metLemme: boolean; questComplete: boolean; onInteract: (id: SpotId) => void }) {
+  return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [14, 17, 24], fov: 42, near: .1, far: 100 }}><World {...props} /></Canvas>;
 }

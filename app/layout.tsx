@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL("https://sands-of-sylvan-game.beemantechs.chatgpt.site"),
   title: "Sands of Sylvan: The Staff of Dreams",
-  description: "Witness the Great Breath give birth to Sylvan, then begin a storybook quest of knowledge, character, and wonder.",
+  description: "Explore the Great Meeting Place in a peaceful 3D storybook quest of knowledge, character, and wonder.",
   openGraph: {
     title: "Sands of Sylvan: The Staff of Dreams",
     description: "A storybook quest of knowledge, character, and wonder.",
