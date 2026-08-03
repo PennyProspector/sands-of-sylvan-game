@@ -1,5 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: "cover",
+  themeColor: "#071015",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://sands-of-sylvan-game.beemantechs.chatgpt.site"),
