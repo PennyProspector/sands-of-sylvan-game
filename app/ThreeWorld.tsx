@@ -5,10 +5,10 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar";
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut";
 
-const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8 };
+const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9 };
 
 function makeCollectibles(area: Area) {
   const key = areaKey[area];
@@ -25,7 +25,7 @@ function makeCollectibles(area: Area) {
   }
   const relicPositions: Record<Area, readonly [number, number, number]> = {
     meeting: [-34, 0, 27], storm: [32, 0, 35], shallows: [-40, 0, 31], finder: [39, 0, -29],
-    bridge: [-37, 0, 32], torrenMeadow: [42, 0, 30], northMeadow: [39, 0, -29], southStones: [-37, 0, 32],
+    bridge: [-37, 0, 32], torrenMeadow: [42, 0, 30], northMeadow: [39, 0, -29], southStones: [-37, 0, 32], yarHut: [38, 0, 30],
   };
   points.push({ id: `relic-${area}`, position: relicPositions[area], label: "Relic memory" });
   return points;
@@ -62,6 +62,7 @@ const storyRegions: Record<Exclude<Area, "meeting" | "northMeadow" | "southStone
   ],
   bridge: [{ id: "bridgeRiddle", position: [35, 0, -27], label: "Obsidian bridge riddle" }],
   torrenMeadow: [{ id: "krak", position: [22, 0, -14], label: "A desert traveler" }],
+  yarHut: [{ id: "yar", position: [28, 0, -18], label: "Yar waits inside" }],
 };
 
 const northSpots = [{ id: "northOutcome", position: [-38, 0, -34], label: "The grass gathers here" }] as const;
@@ -119,6 +120,15 @@ function Lemme() {
       <pointLight position={[0, 1.2, 0]} intensity={5} distance={4} color="#fff0bf" />
     </group>
   );
+}
+
+function Companion({ position, color, wing, name }: { position: [number, number, number]; color: string; wing: string; name: string }) {
+  return <group position={position}>
+    <mesh position={[0,.68,0]} castShadow><capsuleGeometry args={[.25,.68,6,10]} /><meshStandardMaterial color={color} roughness={.72} /></mesh>
+    <mesh position={[0,1.37,0]} castShadow><sphereGeometry args={[.28,14,12]} /><meshStandardMaterial color="#e8c8aa" roughness={.76} /></mesh>
+    {[-1,1].map(side=><mesh key={side} position={[side*.33,.91,-.08]} rotation={[0,-side*.35,side*.52]}><circleGeometry args={[.58,18]} /><meshStandardMaterial color={wing} transparent opacity={.72} side={THREE.DoubleSide} /></mesh>)}
+    <Html position={[0,2,0]} center distanceFactor={16}><div className="world-label companion-name">{name}</div></Html>
+  </group>;
 }
 
 function Hall() {
@@ -202,7 +212,7 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
-    if (area === "storm" || area === "shallows" || area === "bridge" || area === "torrenMeadow") return true;
+    if (area === "storm" || area === "shallows" || area === "bridge" || area === "torrenMeadow" || area === "yarHut") return true;
     if (area === "northMeadow") return id === "northOutcome";
     if (area === "southStones") return id === "southOutcome";
     if (id === "lemme" || id === "gate") return true;
@@ -220,7 +230,7 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   };
   return (
     <>
-      <color attach="background" args={[area === "meeting" ? "#91b8ad" : area === "storm" ? "#56636e" : area === "shallows" ? "#60777d" : area === "bridge" ? "#b39b79" : area === "finder" || area === "torrenMeadow" ? "#baa06f" : area === "northMeadow" ? "#aaa989" : "#c0ad8d"]} /><fog attach="fog" args={[area === "meeting" ? "#91b8ad" : area === "storm" ? "#56636e" : area === "shallows" ? "#60777d" : area === "bridge" ? "#b39b79" : area === "finder" || area === "torrenMeadow" ? "#baa06f" : area === "northMeadow" ? "#aaa989" : "#c0ad8d", 25, 58]} />
+      <color attach="background" args={[area === "meeting" ? "#91b8ad" : area === "storm" ? "#56636e" : area === "shallows" ? "#60777d" : area === "bridge" ? "#b39b79" : area === "yarHut" ? "#7c8267" : area === "finder" || area === "torrenMeadow" ? "#baa06f" : area === "northMeadow" ? "#aaa989" : "#c0ad8d"]} /><fog attach="fog" args={[area === "meeting" ? "#91b8ad" : area === "storm" ? "#56636e" : area === "shallows" ? "#60777d" : area === "bridge" ? "#b39b79" : area === "yarHut" ? "#7c8267" : area === "finder" || area === "torrenMeadow" ? "#baa06f" : area === "northMeadow" ? "#aaa989" : "#c0ad8d", 25, 58]} />
       <ambientLight intensity={1.45} /><hemisphereLight args={["#e6f5ef", "#263f2d", 1.5]} />
       <directionalLight position={[9, 18, 8]} intensity={3.2} color="#fff0c8" castShadow shadow-mapSize={[2048, 2048]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={handleGround}>
@@ -251,6 +261,15 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
       </>}
       {area === "torrenMeadow" && <>
         {Array.from({length:70},(_,index)=><mesh key={index} position={[((index*17)%108)-54,.3,((index*29)%88)-44]}><coneGeometry args={[.1,.6,5]} /><meshStandardMaterial color="#a6a052" /></mesh>)}
+      </>}
+      {area === "yarHut" && <>
+        <group position={[28,0,-18]} rotation={[0,-.25,0]}>
+          <mesh position={[0,1.5,0]} castShadow><boxGeometry args={[7,3,5]} /><meshStandardMaterial color="#7a6043" roughness={1} /></mesh>
+          <mesh position={[0,3.7,0]} rotation={[0,Math.PI/4,0]} castShadow><coneGeometry args={[4.8,2.1,4]} /><meshStandardMaterial color="#40372c" roughness={1} /></mesh>
+          <mesh position={[0,1.1,2.55]}><boxGeometry args={[1.4,2.2,.2]} /><meshStandardMaterial color="#2f241c" /></mesh>
+          <pointLight position={[0,1.8,3]} intensity={18} distance={8} color="#ffc56a" />
+        </group>
+        <group position={[10,0,-3]}>{[-2,-1,0,1,2].map(x=><Tree key={x} x={x*2} z={Math.abs(x)} scale={.9} />)}</group>
       </>}
       {area === "northMeadow" && <>
         {Array.from({length:60},(_,index)=><mesh key={index} position={[((index*17)%108)-54,.32,((index*29)%88)-44]} rotation={[0,index*.7,0]}><coneGeometry args={[.12,.65,5]} /><meshStandardMaterial color={index%2?"#b9b764":"#d0c878"} emissive="#6c6b33" emissiveIntensity={.22} /></mesh>)}
@@ -288,6 +307,11 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
       </group>
       </>}
       {(area === "meeting" ? outerTrees : eastTrees).map(([x,z,scale], index) => <Tree key={`outer-${index}`} x={x} z={z} scale={scale} />)}
+      {area !== "meeting" && <>
+        <Companion position={[-2,0,10]} color="#566b3d" wing="#b8d09a" name="Ma Yan" />
+        <Companion position={[2,0,10]} color="#405f78" wing="#b8d9e7" name="Sef" />
+        <Companion position={[0,0,13]} color="#704b83" wing="#d4c9ee" name="Remy" />
+      </>}
       {areaSpots.map((spot) => <InteractionMarker key={spot.id} spot={spot} found={found} available={enabled(spot.id)} completed={completed(spot.id)} />)}
       {areaSpots.filter((spot) => spot.id === objectiveId).map((spot) => (
         <group key="guide" position={spot.position}>

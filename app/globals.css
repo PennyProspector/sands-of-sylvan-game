@@ -51,6 +51,15 @@ kbd { padding:3px 5px; border:1px solid rgba(225,210,170,.45); color:#eadfc6; ba
 .portrait { min-height:300px; background-position:center top; background-size:cover; }
 .lemme-portrait { background-image:linear-gradient(0deg,rgba(18,25,23,.15),transparent 38%),url("/elder-lemme-dialogue.png"); }
 .krak-portrait { background-image:linear-gradient(0deg,rgba(18,25,23,.12),transparent 38%),url("/krak-dialogue.png"); background-position:center 18%; }
+.story-portrait { position:relative; display:flex; align-items:flex-end; justify-content:center; overflow:hidden; isolation:isolate; }
+.story-portrait:before { content:""; position:absolute; inset:11% 20% 0; z-index:-1; border-radius:48% 48% 12% 12%; box-shadow:0 20px 50px rgba(0,0,0,.4); background:linear-gradient(145deg,rgba(255,255,255,.3),transparent 32%),var(--character-color,#52684c); }
+.story-portrait:after { content:"✧"; position:absolute; top:10%; font-size:110px; color:rgba(255,255,255,.18); text-shadow:0 0 28px rgba(255,255,255,.3); }
+.story-portrait span { width:100%; padding:22px; color:#f2e8d2; background:linear-gradient(transparent,rgba(18,22,20,.88)); font:26px Georgia,serif; text-align:center; letter-spacing:.05em; }
+.ma-yan-portrait { --character-color:#526b3e; background:radial-gradient(circle at 50% 28%,#d7e4b6,transparent 18%),linear-gradient(155deg,#294330,#79895d 55%,#273428); }
+.sef-portrait { --character-color:#3e6274; background:radial-gradient(circle at 50% 28%,#d9edf1,transparent 18%),linear-gradient(155deg,#263f55,#66869a 55%,#262d3a); }
+.remy-portrait { --character-color:#704b83; background:radial-gradient(circle at 50% 28%,#f0d9b8,transparent 18%),linear-gradient(155deg,#4a304e,#95698b 55%,#342839); }
+.yar-portrait { --character-color:#6c5035; background:radial-gradient(circle at 50% 28%,#efc987,transparent 18%),linear-gradient(155deg,#463527,#8b714d 55%,#342b23); }
+.companion-name { border-color:rgba(238,210,137,.65)!important; color:#f4e4ba!important; background:rgba(28,37,32,.86)!important; }
 .dialogue-copy { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:clamp(28px,5vw,60px); text-align:left; }
 .dialogue-copy h2,.discovery-dialog h2,.riddle-dialog h2,.journal h2 { margin:5px 0 18px; font-size:clamp(29px,4vw,44px); line-height:1.05; font-weight:normal; }
 .dialogue-copy>p:not(.kicker),.discovery-dialog>p:not(.kicker),.riddle-dialog>p:not(.kicker) { color:#444b47; font-size:15px; line-height:1.7; }
