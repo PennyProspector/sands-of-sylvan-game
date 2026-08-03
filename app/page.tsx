@@ -276,13 +276,9 @@ export default function Home() {
     setAreaTransition(true);
   };
 
-  const restartJourney = () => {
-    localStorage.removeItem("sylvan-save-v1");
+  const revisitBeginning = () => {
     setArea("meeting"); setPendingArea(null); setAreaTransition(false); setIntro(0);
-    setMetLemme(false); setFound([]); setInventory([]); setTraded(false); setEncounter(null);
-    setRiddleResult("idle"); setEastFound([]); setChapterEight([]); setRouteChoice(null);
-    setRouteOutcome(null); setRouteResolved(false); setAgCount(0); setCollectedFinds([]);
-    setFindCounts({}); setRelicPieces([]); setScene("creation");
+    setEncounter(null); setRiddleResult("idle"); setScene("creation");
   };
 
   const areaNames: Record<Area, string> = {
@@ -346,8 +342,8 @@ export default function Home() {
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
               {hasProgress && <button className="primary" onClick={() => setScene("world")}>Continue from {areaNames[area]} <span>→</span></button>}
-              <button className={hasProgress ? "continue" : "primary"} onClick={restartJourney}>{hasProgress ? "Start again from the beginning" : "Begin the Journey"} {!hasProgress && <span>→</span>}</button>
-              {hasProgress && <p className="save-note">Your current journey is saved. Starting again deliberately replaces that progress; future chapters cannot be selected or skipped.</p>}
+              <button className={hasProgress ? "continue" : "primary"} onClick={revisitBeginning}>{hasProgress ? "Revisit from the beginning" : "Begin the Journey"} {!hasProgress && <span>→</span>}</button>
+              {hasProgress && <p className="save-note">Revisiting resets only your location in the story. Your satchel, Ag stones, useful finds, relic pieces, Staff component, and learned knowledge remain yours. You must still travel forward in order.</p>}
               <p className="gentle-note">No combat · Explore, learn, listen, remember</p>
             </div>
           </section>
