@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
-type Area = "meeting" | "eastRoad";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | null;
+type Area = "meeting" | "eastRoad" | "northMeadow" | "southStones";
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome" | null;
 
 type InventoryItem = {
   id: string;
@@ -82,19 +82,25 @@ export default function Home() {
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
   const [eastFound, setEastFound] = useState<string[]>([]);
+  const [routeChoice, setRouteChoice] = useState<"north" | "south" | null>(null);
+  const [routeOutcome, setRouteOutcome] = useState<"discovery" | "detour" | "steady" | null>(null);
+  const [routeResolved, setRouteResolved] = useState(false);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[] };
+        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
         setTraded(Boolean(save.traded));
         setArea(save.area ?? "meeting");
         setEastFound(save.eastFound ?? []);
+        setRouteChoice(save.routeChoice ?? null);
+        setRouteOutcome(save.routeOutcome ?? null);
+        setRouteResolved(Boolean(save.routeResolved));
       } catch {}
     }
     setLoaded(true);
@@ -102,16 +108,18 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound }));
-  }, [area, eastFound, loaded, metLemme, found, inventory, traded]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound, routeChoice, routeOutcome, routeResolved }));
+  }, [area, eastFound, loaded, metLemme, found, inventory, traded, routeChoice, routeOutcome, routeResolved]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
+    if (area === "northMeadow") return routeResolved ? "The northern route is recorded. Continue toward Torren." : "Follow the singing grass and discover where the uncertain path leads.";
+    if (area === "southStones") return routeResolved ? "The southern route is recorded. Continue toward Torren." : "Follow the standing stones across the dependable ridge.";
     if (area === "eastRoad") {
       if (!eastFound.includes("waystone")) return "Use the map to find the first ancient waystone.";
       if (!eastFound.includes("restGrove")) return "Follow the river bend to the sheltered grove.";
       if (!eastFound.includes("duneOutlook")) return "Climb to the overlook where the Sand Hills begin.";
-      return "The eastern region has been mapped. More of the Sand Hills will open next.";
+      return "A desert traveler waits at the overlook.";
     }
     if (!metLemme) return "Find Elder Lemme beneath the Crystal Tree.";
     if (!inventory.includes("satchel")) return "Follow the golden guide to the travel satchel.";
@@ -119,13 +127,16 @@ export default function Home() {
     if (!traded) return "Bring the river bead to the festival supply table.";
     if (!complete) return `Gather the farewell teachings · ${found.length}/3`;
     return "Return to the eastern gate and answer Lemme's riddle.";
-  }, [area, complete, eastFound, found.length, inventory, metLemme, traded]);
+  }, [area, complete, eastFound, found.length, inventory, metLemme, routeResolved, traded]);
 
   const objectiveId = useMemo(() => {
+    if (area === "northMeadow") return "northOutcome";
+    if (area === "southStones") return "southOutcome";
     if (area === "eastRoad") {
       if (!eastFound.includes("waystone")) return "waystone";
       if (!eastFound.includes("restGrove")) return "restGrove";
-      return "duneOutlook";
+      if (!eastFound.includes("duneOutlook")) return "duneOutlook";
+      return "krak";
     }
     if (!metLemme) return "lemme";
     if (!inventory.includes("satchel")) return "satchel";
@@ -140,6 +151,12 @@ export default function Home() {
     else if (id === "gate") setEncounter("gate");
     else if ((id === "waystone" || id === "restGrove" || id === "duneOutlook") && area === "eastRoad" && !eastFound.includes(id)) {
       setEastFound((current) => [...current, id]);
+      setEncounter(id);
+    } else if (id === "krak" && area === "eastRoad" && eastFound.includes("duneOutlook")) {
+      setEncounter("krak");
+    } else if ((id === "northOutcome" || id === "southOutcome") && !routeResolved) {
+      if (routeOutcome === "detour") setInventory((current) => current.filter((item) => item !== "journeyBread"));
+      setRouteResolved(true);
       setEncounter(id);
     }
     else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
@@ -176,6 +193,18 @@ export default function Home() {
     setAreaTransition(false);
   };
 
+  const chooseRoute = (choice: "north" | "south") => {
+    setRouteChoice(choice);
+    setRouteOutcome(choice === "north" ? (Math.random() < .55 ? "discovery" : "detour") : "steady");
+    setEncounter(null);
+    setAreaTransition(true);
+  };
+
+  const enterChosenRoute = () => {
+    setArea(routeChoice === "north" ? "northMeadow" : "southStones");
+    setAreaTransition(false);
+  };
+
   return (
     <main className="game-shell">
       <div className="storybook">
@@ -198,7 +227,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal">R</div>
-                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "The Eastern Path"}</span><strong>{area === "meeting" ? "The Great Meeting Place" : "The Whispering East Road"}</strong></div>
+                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "The Desert Paths"}</span><strong>{area === "meeting" ? "The Great Meeting Place" : area === "eastRoad" ? "The Whispering East Road" : area === "northMeadow" ? "The Singing Grass Route" : "The Standing Stone Route"}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>{Math.max(0, inventory.length - 1)}</b></button>
@@ -372,14 +401,50 @@ export default function Home() {
           </div>
         )}
 
+        {encounter === "krak" && (
+          <div className="modal-layer">
+            <article className="character-dialog krak-dialog">
+              <div className="portrait krak-portrait" />
+              <div className="dialogue-copy">
+                <p className="kicker">Krak · Desert Nomad of Torren</p>
+                <h2>Carry your questions farther than your answers.</h2>
+                <p>“Two paths cross beyond this ridge. I will name them, but I will not steal the choice from you.”</p>
+                <p>“One road bends north through singing grass. The other turns south among standing stones. What waits upon either road must remain unknown until your feet have chosen it.”</p>
+                <div className="blind-paths">
+                  <button onClick={() => chooseRoute("north")}><span>Path One</span><strong>The Singing Grass</strong><small>Turn north</small></button>
+                  <button onClick={() => chooseRoute("south")}><span>Path Two</span><strong>The Standing Stones</strong><small>Turn south</small></button>
+                </div>
+                <p className="choice-note">Neither path reveals its outcome beforehand. Your choice becomes part of this saved journey.</p>
+              </div>
+            </article>
+          </div>
+        )}
+
+        {(encounter === "northOutcome" || encounter === "southOutcome") && (
+          <div className="modal-layer">
+            <article className="discovery-dialog route-outcome">
+              <div className="lesson-emblem">{routeOutcome === "discovery" ? "✧" : routeOutcome === "detour" ? "≈" : "⌖"}</div>
+              <p className="kicker">The chosen path answers</p>
+              <h2>{routeOutcome === "discovery" ? "A Hidden Memory" : routeOutcome === "detour" ? "The Wind Changes Its Mind" : "A Certain Crossing"}</h2>
+              <p>{routeOutcome === "discovery"
+                ? "The uncertain northern trail reveals an old tablet beneath the grass. Its markings add a forgotten clue to the journal."
+                : routeOutcome === "detour"
+                  ? "The uncertain northern trail curls back upon itself. The travelers share their journey bread, rest, and learn to read the grass before finding the forward way."
+                  : "The southern stones hold their line exactly as Krak promised. The route reaches the Torren boundary without delay or hidden discovery."}</p>
+              <p className="chapter-complete">{routeOutcome === "detour" ? "A provision was used · a lesson was gained" : routeOutcome === "discovery" ? "New lore discovered" : "Dependable route completed"}</p>
+              <button className="primary" onClick={() => setEncounter(null)}>Carry this outcome</button>
+            </article>
+          </div>
+        )}
+
         {areaTransition && (
           <div className="area-transition">
             <div>
               <p className="kicker">A new region opens</p>
-              <h2>The Whispering East Road</h2>
-              <p>The eastern stones separate, revealing a road through deep woodland, river bends, resting groves, and the first distant view of the Sand Hills.</p>
+              <h2>{routeChoice ? routeChoice === "north" ? "The Singing Grass Route" : "The Standing Stone Route" : "The Whispering East Road"}</h2>
+              <p>{routeChoice ? "The choice is made. The landscape turns, and the journey now remembers the direction chosen." : "The eastern stones separate, revealing a road through deep woodland, river bends, resting groves, and the first distant view of the Sand Hills."}</p>
               <p className="region-scale">A region twelve times larger than the first clearing</p>
-              <button className="primary" onClick={enterEastRoad}>Step beyond the gate <span>→</span></button>
+              <button className="primary" onClick={routeChoice ? enterChosenRoute : enterEastRoad}>Step onto the new path <span>→</span></button>
             </div>
           </div>
         )}

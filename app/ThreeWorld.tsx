@@ -5,8 +5,8 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook";
-type Area = "meeting" | "eastRoad";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome";
+type Area = "meeting" | "eastRoad" | "northMeadow" | "southStones";
 
 const treePositions = [
   [-14, -11], [-10, -12], [-6, -13], [-2, -13], [3, -13], [8, -12], [13, -10],
@@ -34,7 +34,11 @@ const eastSpots = [
   { id: "waystone", position: [-12, 0, 5], label: "Ancient waystone" },
   { id: "restGrove", position: [18, 0, -18], label: "Sheltered grove" },
   { id: "duneOutlook", position: [44, 0, -39], label: "Sand Hills overlook" },
+  { id: "krak", position: [48, 0, -43], label: "A desert traveler" },
 ] as const;
+
+const northSpots = [{ id: "northOutcome", position: [-38, 0, -34], label: "The grass gathers here" }] as const;
+const southSpots = [{ id: "southOutcome", position: [41, 0, 31], label: "Torren boundary marker" }] as const;
 
 const outerTrees = Array.from({ length: 150 }, (_, index) => {
   const angle = index * 2.399963;
@@ -173,8 +177,11 @@ function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, trade
       if (id === "waystone") return true;
       if (id === "restGrove") return eastFound.includes("waystone");
       if (id === "duneOutlook") return eastFound.includes("restGrove");
+      if (id === "krak") return eastFound.includes("duneOutlook");
       return false;
     }
+    if (area === "northMeadow") return id === "northOutcome";
+    if (area === "southStones") return id === "southOutcome";
     if (id === "lemme" || id === "gate") return true;
     if (id === "satchel") return metLemme;
     if (id === "trinket") return hasSatchel;
@@ -182,18 +189,18 @@ function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, trade
     return traded;
   }, [area, eastFound, hasSatchel, hasTrinket, metLemme, traded]);
   const completed = (id: SpotId) => eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
-  const areaSpots = (area === "meeting" ? spots : eastSpots) as readonly { id: SpotId; position: readonly [number, number, number]; label: string }[];
+  const areaSpots = (area === "meeting" ? spots : area === "eastRoad" ? eastSpots : area === "northMeadow" ? northSpots : southSpots) as readonly { id: SpotId; position: readonly [number, number, number]; label: string }[];
   const handleGround = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
     setTarget([event.point.x, event.point.z]);
   };
   return (
     <>
-      <color attach="background" args={[area === "meeting" ? "#91b8ad" : "#b9b49a"]} /><fog attach="fog" args={[area === "meeting" ? "#91b8ad" : "#b9b49a", 25, 58]} />
+      <color attach="background" args={[area === "meeting" ? "#91b8ad" : area === "northMeadow" ? "#aaa989" : area === "southStones" ? "#c0ad8d" : "#b9b49a"]} /><fog attach="fog" args={[area === "meeting" ? "#91b8ad" : area === "northMeadow" ? "#aaa989" : area === "southStones" ? "#c0ad8d" : "#b9b49a", 25, 58]} />
       <ambientLight intensity={1.45} /><hemisphereLight args={["#e6f5ef", "#263f2d", 1.5]} />
       <directionalLight position={[9, 18, 8]} intensity={3.2} color="#fff0c8" castShadow shadow-mapSize={[2048, 2048]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={handleGround}>
-        <planeGeometry args={area === "meeting" ? [100, 86] : [124, 104]} /><meshStandardMaterial color={area === "meeting" ? "#467d54" : "#6f8b55"} roughness={1} />
+        <planeGeometry args={area === "meeting" ? [100, 86] : [124, 104]} /><meshStandardMaterial color={area === "meeting" ? "#467d54" : area === "northMeadow" ? "#7f8f4e" : area === "southStones" ? "#9a845c" : "#6f8b55"} roughness={1} />
       </mesh>
       <mesh rotation={[-Math.PI / 2, 0, area === "meeting" ? -.11 : -.5]} position={area === "meeting" ? [2.8, .025, -2] : [13, .025, -11]} receiveShadow onPointerDown={handleGround}>
         <planeGeometry args={area === "meeting" ? [3.2, 92] : [5.2, 132]} /><meshStandardMaterial color={area === "meeting" ? "#b49a6d" : "#b7a371"} roughness={1} />
@@ -206,6 +213,14 @@ function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, trade
         <mesh position={[49,1.2,-43]} rotation={[0,-.2,0]} castShadow><coneGeometry args={[10,2.8,10]} /><meshStandardMaterial color="#d0ad67" roughness={1} /></mesh>
         <mesh position={[-12,1.35,5]} castShadow><boxGeometry args={[.8,2.7,.7]} /><meshStandardMaterial color="#77776d" roughness={1} /></mesh>
         <group position={[18,0,-18]}>{[-2,-1,0,1,2].map((x)=><Tree key={x} x={x*1.5} z={Math.abs(x)*.6} scale={.9+Math.abs(x)*.05} />)}</group>
+      </>}
+      {area === "northMeadow" && <>
+        {Array.from({length:60},(_,index)=><mesh key={index} position={[((index*17)%108)-54,.32,((index*29)%88)-44]} rotation={[0,index*.7,0]}><coneGeometry args={[.12,.65,5]} /><meshStandardMaterial color={index%2?"#b9b764":"#d0c878"} emissive="#6c6b33" emissiveIntensity={.22} /></mesh>)}
+        <mesh position={[-38,.7,-34]} rotation={[0,.3,0]} castShadow><boxGeometry args={[2.4,1.4,1.1]} /><meshStandardMaterial color="#716e61" roughness={1} /></mesh>
+      </>}
+      {area === "southStones" && <>
+        {Array.from({length:18},(_,index)=>{const t=index/17;return <mesh key={index} position={[-44+t*88,.8,-34+t*65]} rotation={[0,index*.22,0]} castShadow><boxGeometry args={[.7,1.6+(index%3)*.45,.65]} /><meshStandardMaterial color="#847d6d" roughness={1} /></mesh>})}
+        <mesh position={[41,1.5,31]} castShadow><boxGeometry args={[1.1,3,.9]} /><meshStandardMaterial color="#645f57" emissive="#51462f" emissiveIntensity={.3} /></mesh>
       </>}
       {area === "meeting" && <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .05, 0]} receiveShadow onPointerDown={handleGround}>
