@@ -5,7 +5,7 @@ import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
 type Area = "meeting" | "eastRoad" | "northMeadow" | "southStones";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome" | null;
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome" | "agLore" | "silverLore" | "randomFind" | "relicPiece" | null;
 
 type InventoryItem = {
   id: string;
@@ -21,7 +21,13 @@ const itemCatalog: Record<string, InventoryItem> = {
   journeyBread: { id: "journeyBread", name: "Journey Bread", kind: "provision", icon: "◇", description: "A wrapped portion of festival bread. Restores strength during a long journey." },
   shelterRibbon: { id: "shelterRibbon", name: "Shelter Ribbon", kind: "provision", icon: "⌁", description: "A woven token recognized by friendly village shelters." },
   eastRoadMap: { id: "eastRoadMap", name: "Map to the Sand Hills", kind: "map", icon: "▱", description: "A hand-marked route from the Great Meeting Place toward the first desert path." },
+  windSeed: { id: "windSeed", name: "Whistling Seed", kind: "keepsake", icon: "❧", description: "A hollow seed that sings in moving air. Some guides trade for these." },
+  riverGlass: { id: "riverGlass", name: "River Glass", kind: "keepsake", icon: "◆", description: "Water-smoothed glass useful for lantern lenses and friendly exchanges." },
+  healingMoss: { id: "healingMoss", name: "Comfort Moss", kind: "provision", icon: "♧", description: "Soft living moss used to cushion a resting place." },
+  mapThread: { id: "mapThread", name: "Mapmaker's Thread", kind: "keepsake", icon: "⌁", description: "A strong colored thread used to mark routes across parchment maps." },
 };
+
+const AG_GOAL = 100;
 
 const creation = [
   {
@@ -85,13 +91,18 @@ export default function Home() {
   const [routeChoice, setRouteChoice] = useState<"north" | "south" | null>(null);
   const [routeOutcome, setRouteOutcome] = useState<"discovery" | "detour" | "steady" | null>(null);
   const [routeResolved, setRouteResolved] = useState(false);
+  const [agCount, setAgCount] = useState(0);
+  const [collectedFinds, setCollectedFinds] = useState<string[]>([]);
+  const [findCounts, setFindCounts] = useState<Record<string, number>>({});
+  const [relicPieces, setRelicPieces] = useState<string[]>([]);
+  const [lastFind, setLastFind] = useState<string>("windSeed");
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean };
+        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[] };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
@@ -101,6 +112,10 @@ export default function Home() {
         setRouteChoice(save.routeChoice ?? null);
         setRouteOutcome(save.routeOutcome ?? null);
         setRouteResolved(Boolean(save.routeResolved));
+        setAgCount(save.agCount ?? 0);
+        setCollectedFinds(save.collectedFinds ?? []);
+        setFindCounts(save.findCounts ?? {});
+        setRelicPieces(save.relicPieces ?? []);
       } catch {}
     }
     setLoaded(true);
@@ -108,8 +123,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound, routeChoice, routeOutcome, routeResolved }));
-  }, [area, eastFound, loaded, metLemme, found, inventory, traded, routeChoice, routeOutcome, routeResolved]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces }));
+  }, [agCount, area, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
@@ -146,7 +161,32 @@ export default function Home() {
     return "gate";
   }, [area, complete, eastFound, found, inventory, metLemme, traded]);
 
-  const interact = (id: Exclude<Encounter, null>) => {
+  const interact = (id: string) => {
+    if (id.startsWith("ag-") && !collectedFinds.includes(id)) {
+      const next = agCount + 1;
+      setCollectedFinds((current) => [...current, id]);
+      setAgCount(next);
+      if (agCount === 0) setEncounter("agLore");
+      else if (next === 12) setEncounter("silverLore");
+      return;
+    }
+    if (id.startsWith("find-") && !collectedFinds.includes(id)) {
+      const types = ["windSeed", "riverGlass", "healingMoss", "mapThread"];
+      const index = Number(id.split("-").at(-1) ?? 0);
+      const type = types[index % types.length];
+      setCollectedFinds((current) => [...current, id]);
+      setFindCounts((current) => ({ ...current, [type]: (current[type] ?? 0) + 1 }));
+      setLastFind(type);
+      setEncounter("randomFind");
+      return;
+    }
+    if (id.startsWith("relic-") && !collectedFinds.includes(id)) {
+      const region = id.replace("relic-", "");
+      setCollectedFinds((current) => [...current, id]);
+      setRelicPieces((current) => current.includes(region) ? current : [...current, region]);
+      setEncounter("relicPiece");
+      return;
+    }
     if (id === "lemme") setEncounter("lemme");
     else if (id === "gate") setEncounter("gate");
     else if ((id === "waystone" || id === "restGrove" || id === "duneOutlook") && area === "eastRoad" && !eastFound.includes(id)) {
@@ -214,6 +254,7 @@ export default function Home() {
               found={found}
               area={area}
               eastFound={eastFound}
+              collectedFinds={collectedFinds}
               metLemme={metLemme}
               hasSatchel={inventory.includes("satchel")}
               hasTrinket={inventory.includes("riverBead")}
@@ -230,7 +271,7 @@ export default function Home() {
                 <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "The Desert Paths"}</span><strong>{area === "meeting" ? "The Great Meeting Place" : area === "eastRoad" ? "The Whispering East Road" : area === "northMeadow" ? "The Singing Grass Route" : "The Standing Stone Route"}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
-                <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>{Math.max(0, inventory.length - 1)}</b></button>
+                <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
@@ -437,6 +478,46 @@ export default function Home() {
           </div>
         )}
 
+        {(encounter === "agLore" || encounter === "silverLore") && (
+          <div className="modal-layer">
+            <article className="discovery-dialog ag-discovery">
+              <div className="ag-stone">Ag</div>
+              <p className="kicker">{encounter === "agLore" ? "An ancient mineral mark" : "The younger name revealed"}</p>
+              <h2>{encounter === "agLore" ? "The First Stone of Ag" : "Ag Is Silver"}</h2>
+              <p>{encounter === "agLore"
+                ? "The mark Ag appears in the earliest lore beside rivers, mountain veins, and roots of old trees. The keepers taught only that what joins two truths must be strong without silencing either one."
+                : "Sef recognizes the pale gleam from later records: younger generations call Ag silver. Its strength does not rule Day or Night—it binds both safely to the oak."}</p>
+              <div className="ag-progress"><span style={{width:`${Math.min(100,(agCount/AG_GOAL)*100)}%`}} /><b>{agCount} / {AG_GOAL} Ag stones</b></div>
+              <button className="primary" onClick={() => setEncounter(null)}>Place it in the satchel</button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "randomFind" && (
+          <div className="modal-layer">
+            <article className="discovery-dialog">
+              <div className="lesson-emblem">{itemCatalog[lastFind].icon}</div>
+              <p className="kicker">A useful wandering find</p>
+              <h2>{itemCatalog[lastFind].name}</h2>
+              <p>{itemCatalog[lastFind].description}</p>
+              <button className="primary" onClick={() => setEncounter(null)}>Keep it for the journey</button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "relicPiece" && (
+          <div className="modal-layer">
+            <article className="discovery-dialog relic-memory">
+              <div className="lesson-emblem">✧</div>
+              <p className="kicker">One relic memory in every region</p>
+              <h2>A Fragment of the Staff's Story</h2>
+              <p>This memory does not assemble the Staff by itself. It preserves one part of the knowledge needed to recognize, recover, and reunite the relic when the three are ready.</p>
+              <p className="chapter-complete">{relicPieces.length} regional relic memories recovered</p>
+              <button className="primary" onClick={() => setEncounter(null)}>Record the fragment</button>
+            </article>
+          </div>
+        )}
+
         {areaTransition && (
           <div className="area-transition">
             <div>
@@ -472,10 +553,16 @@ export default function Home() {
               <button className="close" onClick={() => setSatchelOpen(false)} aria-label="Close satchel">×</button>
               <div className="satchel-heading"><span>◒</span><div><p className="kicker">Traveler's inventory</p><h2>Remy's Side Satchel</h2></div></div>
               <div className="inventory-grid">
+                <section className="inventory-item ag-stack"><i>Ag</i><div><span>Relic binding · stacked</span><strong>Stones of Ag × {agCount}</strong><p>{agCount < 12 ? "An ancient mineral whose younger name remains unknown." : "Silver—the binding power that will join the Staff's truths without silencing either."}</p></div></section>
+                <section className="inventory-item relic-stack"><i>✧</i><div><span>Relic memories</span><strong>Staff fragments × {relicPieces.length}</strong><p>Each explored region holds one piece of the knowledge surrounding the Staff of Dreams.</p></div></section>
+                {Object.entries(findCounts).map(([id,count]) => {
+                  const item = itemCatalog[id];
+                  return <section key={id} className={`inventory-item ${item.kind}`}><i>{item.icon}</i><div><span>useful find · stacked</span><strong>{item.name} × {count}</strong><p>{item.description}</p></div></section>;
+                })}
                 {inventory.filter((id) => id !== "satchel").length ? inventory.filter((id) => id !== "satchel").map((id) => {
                   const item = itemCatalog[id];
                   return <section key={id} className={`inventory-item ${item.kind}`}><i>{item.icon}</i><div><span>{item.kind}</span><strong>{item.name}</strong><p>{item.description}</p></div></section>;
-                }) : <div className="empty-satchel"><span>✧</span><p>The satchel is ready for the first discovery.</p></div>}
+                }) : agCount === 0 && !Object.keys(findCounts).length ? <div className="empty-satchel"><span>✧</span><p>The satchel is ready for the first discovery.</p></div> : null}
               </div>
               <footer>Quest keepsakes remain with you. Trade items are exchanged only when you choose.</footer>
             </article>

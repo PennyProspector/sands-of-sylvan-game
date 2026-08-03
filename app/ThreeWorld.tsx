@@ -8,6 +8,28 @@ import * as THREE from "three";
 type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | "krak" | "northOutcome" | "southOutcome";
 type Area = "meeting" | "eastRoad" | "northMeadow" | "southStones";
 
+const areaKey: Record<Area, number> = { meeting: 1, eastRoad: 2, northMeadow: 3, southStones: 4 };
+
+function makeCollectibles(area: Area) {
+  const key = areaKey[area];
+  const points: { id: string; position: readonly [number, number, number]; label: string }[] = [];
+  for (let index = 0; index < 12; index++) {
+    const x = (((index * 29 + key * 17) % 104) - 52);
+    const z = (((index * 43 + key * 11) % 84) - 42);
+    points.push({ id: `ag-${area}-${index}`, position: [x, 0, z], label: "Ag glimmer" });
+  }
+  for (let index = 0; index < 4; index++) {
+    const x = (((index * 41 + key * 23) % 98) - 49);
+    const z = (((index * 31 + key * 19) % 78) - 39);
+    points.push({ id: `find-${area}-${index}`, position: [x, 0, z], label: "Wandering find" });
+  }
+  const relicPositions: Record<Area, readonly [number, number, number]> = {
+    meeting: [-34, 0, 27], eastRoad: [32, 0, 35], northMeadow: [39, 0, -29], southStones: [-37, 0, 32],
+  };
+  points.push({ id: `relic-${area}`, position: relicPositions[area], label: "Relic memory" });
+  return points;
+}
+
 const treePositions = [
   [-14, -11], [-10, -12], [-6, -13], [-2, -13], [3, -13], [8, -12], [13, -10],
   [-15, -6], [-15, -1], [-15, 5], [-12, 10], [-8, 12], [-3, 13], [3, 13],
@@ -106,18 +128,18 @@ function Hall() {
   );
 }
 
-function InteractionMarker({ spot, found, available, completed }: { spot: { id: SpotId; position: readonly [number, number, number]; label: string }; found: string[]; available: boolean; completed: boolean }) {
+function InteractionMarker({ spot, found, available, completed }: { spot: { id: string; position: readonly [number, number, number]; label: string }; found: string[]; available: boolean; completed: boolean }) {
   const hidden = completed || ((spot.id === "roots" || spot.id === "water" || spot.id === "fire") && found.includes(spot.id));
   if (hidden) return null;
   return (
     <group position={spot.position}>
       <Sparkles count={available ? 13 : 5} scale={[1.2, 2, 1.2]} size={available ? 4 : 2} speed={.5} color={available ? "#f4d985" : "#93a39c"} />
-      <Html position={[0, 2.1, 0]} center distanceFactor={13}><div className={`world-label ${available ? "" : "muted"}`}>{spot.label}</div></Html>
+      {!spot.id.startsWith("ag-") && !spot.id.startsWith("find-") && <Html position={[0, 2.1, 0]} center distanceFactor={13}><div className={`world-label ${available ? "" : "muted"}`}>{spot.label}</div></Html>}
     </group>
   );
 }
 
-function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [number, number] | null; onInteract: (id: SpotId) => void; enabled: (id: SpotId) => boolean; areaSpots: readonly { id: SpotId; position: readonly [number, number, number]; label: string }[]; area: Area }) {
+function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [number, number] | null; onInteract: (id: string) => void; enabled: (id: string) => boolean; areaSpots: readonly { id: string; position: readonly [number, number, number]; label: string }[]; area: Area }) {
   const group = useRef<THREE.Group>(null);
   const destination = useRef(new THREE.Vector3(0, 0, 8));
   const keys = useRef<Record<string, boolean>>({});
@@ -170,9 +192,10 @@ function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [numbe
   );
 }
 
-function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract }: { area: Area; eastFound: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
+function World({ area, eastFound, collectedFinds, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract }: { area: Area; eastFound: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void }) {
   const [target, setTarget] = useState<[number, number] | null>(null);
-  const enabled = useMemo(() => (id: SpotId) => {
+  const enabled = useMemo(() => (id: string) => {
+    if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "eastRoad") {
       if (id === "waystone") return true;
       if (id === "restGrove") return eastFound.includes("waystone");
@@ -188,8 +211,9 @@ function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, trade
     if (id === "trader") return hasTrinket && !traded;
     return traded;
   }, [area, eastFound, hasSatchel, hasTrinket, metLemme, traded]);
-  const completed = (id: SpotId) => eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
-  const areaSpots = (area === "meeting" ? spots : area === "eastRoad" ? eastSpots : area === "northMeadow" ? northSpots : southSpots) as readonly { id: SpotId; position: readonly [number, number, number]; label: string }[];
+  const completed = (id: string) => collectedFinds.includes(id) || eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
+  const storySpots = (area === "meeting" ? spots : area === "eastRoad" ? eastSpots : area === "northMeadow" ? northSpots : southSpots) as readonly { id: string; position: readonly [number, number, number]; label: string }[];
+  const areaSpots = [...storySpots, ...makeCollectibles(area)];
   const handleGround = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
     setTarget([event.point.x, event.point.z]);
@@ -266,6 +290,6 @@ function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, trade
   );
 }
 
-export function ThreeWorld(props: { area: Area; eastFound: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
+export function ThreeWorld(props: { area: Area; eastFound: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void }) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [14, 17, 24], fov: 42, near: .1, far: 100 }}><World {...props} /></Canvas>;
 }
