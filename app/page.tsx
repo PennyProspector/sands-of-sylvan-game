@@ -4,7 +4,23 @@ import { useEffect, useMemo, useState } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
-type Encounter = "lemme" | "roots" | "water" | "fire" | "gate" | null;
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | null;
+
+type InventoryItem = {
+  id: string;
+  name: string;
+  kind: "keepsake" | "provision" | "map" | "quest";
+  icon: string;
+  description: string;
+};
+
+const itemCatalog: Record<string, InventoryItem> = {
+  satchel: { id: "satchel", name: "Traveler's Satchel", kind: "quest", icon: "◒", description: "A sturdy side satchel with room for discoveries and provisions." },
+  riverBead: { id: "riverBead", name: "Polished River Bead", kind: "keepsake", icon: "●", description: "A blue-green bead shaped smooth by the waters of Sylvan. Useful for friendly trade." },
+  journeyBread: { id: "journeyBread", name: "Journey Bread", kind: "provision", icon: "◇", description: "A wrapped portion of festival bread. Restores strength during a long journey." },
+  shelterRibbon: { id: "shelterRibbon", name: "Shelter Ribbon", kind: "provision", icon: "⌁", description: "A woven token recognized by friendly village shelters." },
+  eastRoadMap: { id: "eastRoadMap", name: "Map to the Sand Hills", kind: "map", icon: "▱", description: "A hand-marked route from the Great Meeting Place toward the first desert path." },
+};
 
 const creation = [
   {
@@ -55,8 +71,11 @@ export default function Home() {
   const [intro, setIntro] = useState(0);
   const [metLemme, setMetLemme] = useState(false);
   const [found, setFound] = useState<string[]>([]);
+  const [inventory, setInventory] = useState<string[]>([]);
+  const [traded, setTraded] = useState(false);
   const [encounter, setEncounter] = useState<Encounter>(null);
   const [journalOpen, setJournalOpen] = useState(false);
+  const [satchelOpen, setSatchelOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
   const [loaded, setLoaded] = useState(false);
@@ -65,9 +84,11 @@ export default function Home() {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[] };
+        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
+        setInventory(save.inventory ?? []);
+        setTraded(Boolean(save.traded));
       } catch {}
     }
     setLoaded(true);
@@ -75,23 +96,48 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found }));
-  }, [loaded, metLemme, found]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded }));
+  }, [loaded, metLemme, found, inventory, traded]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
     if (!metLemme) return "Find Elder Lemme beneath the Crystal Tree.";
+    if (!inventory.includes("satchel")) return "Follow the golden guide to the travel satchel.";
+    if (!inventory.includes("riverBead")) return "Find a small trinket suitable for friendly trade.";
+    if (!traded) return "Bring the river bead to the festival supply table.";
     if (!complete) return `Gather the farewell teachings · ${found.length}/3`;
     return "Return to the eastern gate and answer Lemme's riddle.";
-  }, [complete, found.length, metLemme]);
+  }, [complete, found.length, inventory, metLemme, traded]);
+
+  const objectiveId = useMemo(() => {
+    if (!metLemme) return "lemme";
+    if (!inventory.includes("satchel")) return "satchel";
+    if (!inventory.includes("riverBead")) return "trinket";
+    if (!traded) return "trader";
+    if (!complete) return (["roots", "water", "fire"] as const).find((id) => !found.includes(id)) ?? "gate";
+    return "gate";
+  }, [complete, found, inventory, metLemme, traded]);
 
   const interact = (id: Exclude<Encounter, null>) => {
     if (id === "lemme") setEncounter("lemme");
     else if (id === "gate") setEncounter("gate");
-    else if (metLemme && !found.includes(id)) {
+    else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
+      setInventory((current) => [...current, "satchel"]);
+      setEncounter("satchel");
+    } else if (id === "trinket" && inventory.includes("satchel") && !inventory.includes("riverBead")) {
+      setInventory((current) => [...current, "riverBead"]);
+      setEncounter("trinket");
+    } else if (id === "trader" && inventory.includes("riverBead") && !traded) {
+      setEncounter("trader");
+    } else if ((id === "roots" || id === "water" || id === "fire") && traded && !found.includes(id)) {
       setFound((current) => [...current, id]);
       setEncounter(id);
     }
+  };
+
+  const trade = () => {
+    setInventory((current) => current.filter((id) => id !== "riverBead").concat(["journeyBread", "shelterRibbon", "eastRoadMap"]));
+    setTraded(true);
   };
 
   const answer = (choice: string) => {
@@ -107,7 +153,11 @@ export default function Home() {
             <ThreeWorld
               found={found}
               metLemme={metLemme}
+              hasSatchel={inventory.includes("satchel")}
+              hasTrinket={inventory.includes("riverBead")}
+              traded={traded}
               questComplete={complete}
+              objectiveId={objectiveId}
               onInteract={interact}
             />
           )}
@@ -118,12 +168,13 @@ export default function Home() {
                 <div><span>Book I · Chapter Seven</span><strong>The Great Meeting Place</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
+                <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>{Math.max(0, inventory.length - 1)}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
               <aside className="quest-card">
                 <span>Current path</span>
-                <strong>{objective}</strong>
+                <strong><i className="guide-star">✦</i>{objective}</strong>
               </aside>
               <div className="control-hint"><kbd>WASD</kbd><kbd>↑ ↓ ← →</kbd><span>or click the path to travel</span></div>
             </>
@@ -199,6 +250,44 @@ export default function Home() {
           </div>
         )}
 
+        {(encounter === "satchel" || encounter === "trinket") && (
+          <div className="modal-layer">
+            <article className="discovery-dialog item-found">
+              <div className="satchel-emblem">{encounter === "satchel" ? "◒" : "●"}</div>
+              <p className="kicker">Travel item found</p>
+              <h2>{encounter === "satchel" ? itemCatalog.satchel.name : itemCatalog.riverBead.name}</h2>
+              <p>{encounter === "satchel" ? itemCatalog.satchel.description : itemCatalog.riverBead.description}</p>
+              {encounter === "satchel" && <p className="system-note">Your satchel is now available in the top menu. Everything carried within it is saved for later use.</p>}
+              <button className="primary" onClick={() => { setEncounter(null); setSatchelOpen(true); }}>Open the satchel</button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "trader" && (
+          <div className="modal-layer">
+            <article className="trade-dialog">
+              <div className="trade-scene"><span>●</span><i>⇄</i><span>◇</span><span>⌁</span><span>▱</span></div>
+              <p className="kicker">The festival supply table</p>
+              <h2>A fair and friendly exchange</h2>
+              {!traded ? (
+                <>
+                  <p>The path steward admires the polished river bead. “This would make a fine clasp for our water jars. In return, choose what will help your journey.”</p>
+                  <div className="trade-offer">
+                    <div><b>Give</b><span>● Polished River Bead</span></div>
+                    <div><b>Receive</b><span>◇ Journey Bread</span><span>⌁ Shelter Ribbon</span><span>▱ Map to the Sand Hills</span></div>
+                  </div>
+                  <button className="primary" onClick={trade}>Make the trade</button>
+                </>
+              ) : (
+                <>
+                  <p>The provisions and map are tucked safely into the satchel. Food can restore strength, shelter ribbons may be offered when rest is needed, and maps reveal the next known route.</p>
+                  <button className="primary" onClick={() => { setEncounter(null); setSatchelOpen(true); }}>Inspect the supplies</button>
+                </>
+              )}
+            </article>
+          </div>
+        )}
+
         {encounter === "gate" && (
           <div className="modal-layer">
             <article className="riddle-dialog">
@@ -247,6 +336,22 @@ export default function Home() {
                 </section>
               ))}
               <footer>Progress is saved automatically on this device.</footer>
+            </article>
+          </div>
+        )}
+
+        {satchelOpen && (
+          <div className="modal-layer">
+            <article className="satchel-panel">
+              <button className="close" onClick={() => setSatchelOpen(false)} aria-label="Close satchel">×</button>
+              <div className="satchel-heading"><span>◒</span><div><p className="kicker">Traveler's inventory</p><h2>Remy's Side Satchel</h2></div></div>
+              <div className="inventory-grid">
+                {inventory.filter((id) => id !== "satchel").length ? inventory.filter((id) => id !== "satchel").map((id) => {
+                  const item = itemCatalog[id];
+                  return <section key={id} className={`inventory-item ${item.kind}`}><i>{item.icon}</i><div><span>{item.kind}</span><strong>{item.name}</strong><p>{item.description}</p></div></section>;
+                }) : <div className="empty-satchel"><span>✧</span><p>The satchel is ready for the first discovery.</p></div>}
+              </div>
+              <footer>Quest keepsakes remain with you. Trade items are exchanged only when you choose.</footer>
             </article>
           </div>
         )}
