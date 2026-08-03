@@ -5,7 +5,8 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook";
+type Area = "meeting" | "eastRoad";
 
 const treePositions = [
   [-14, -11], [-10, -12], [-6, -13], [-2, -13], [3, -13], [8, -12], [13, -10],
@@ -28,6 +29,25 @@ const spots: { id: SpotId; position: [number, number, number]; label: string }[]
   { id: "fire", position: [7.8, 0, 5.2], label: "Mountain flame" },
   { id: "gate", position: [8.6, 0, -4.5], label: "Eastern path" },
 ];
+
+const eastSpots = [
+  { id: "waystone", position: [-12, 0, 5], label: "Ancient waystone" },
+  { id: "restGrove", position: [18, 0, -18], label: "Sheltered grove" },
+  { id: "duneOutlook", position: [44, 0, -39], label: "Sand Hills overlook" },
+] as const;
+
+const outerTrees = Array.from({ length: 150 }, (_, index) => {
+  const angle = index * 2.399963;
+  const radius = 18 + (index % 13) * 3.15;
+  return [Math.cos(angle) * radius, Math.sin(angle) * radius, .68 + (index % 5) * .08] as const;
+});
+
+const eastTrees = Array.from({ length: 190 }, (_, index) => {
+  const x = ((index * 37) % 116) - 58;
+  const z = ((index * 61) % 94) - 47;
+  const awayFromRoad = Math.abs(z + x * .55) > 6;
+  return awayFromRoad ? [x, z, .65 + (index % 6) * .07] as const : null;
+}).filter(Boolean) as readonly (readonly [number, number, number])[];
 
 function Tree({ x, z, scale = 1 }: { x: number; z: number; scale?: number }) {
   return (
@@ -82,7 +102,7 @@ function Hall() {
   );
 }
 
-function InteractionMarker({ spot, found, available, completed }: { spot: typeof spots[number]; found: string[]; available: boolean; completed: boolean }) {
+function InteractionMarker({ spot, found, available, completed }: { spot: { id: SpotId; position: readonly [number, number, number]; label: string }; found: string[]; available: boolean; completed: boolean }) {
   const hidden = completed || ((spot.id === "roots" || spot.id === "water" || spot.id === "fire") && found.includes(spot.id));
   if (hidden) return null;
   return (
@@ -93,7 +113,7 @@ function InteractionMarker({ spot, found, available, completed }: { spot: typeof
   );
 }
 
-function Hero({ target, onInteract, enabled }: { target: [number, number] | null; onInteract: (id: SpotId) => void; enabled: (id: SpotId) => boolean }) {
+function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [number, number] | null; onInteract: (id: SpotId) => void; enabled: (id: SpotId) => boolean; areaSpots: readonly { id: SpotId; position: readonly [number, number, number]; label: string }[]; area: Area }) {
   const group = useRef<THREE.Group>(null);
   const destination = useRef(new THREE.Vector3(0, 0, 8));
   const keys = useRef<Record<string, boolean>>({});
@@ -121,11 +141,12 @@ function Hero({ target, onInteract, enabled }: { target: [number, number] | null
       group.current.position.add(travel.normalize().multiplyScalar(Math.min(4.1 * delta, travel.length())));
       group.current.rotation.y = Math.atan2(travel.x, travel.z);
     }
-    group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -13, 13);
-    group.current.position.z = THREE.MathUtils.clamp(group.current.position.z, -11, 11);
+    const bounds = area === "meeting" ? [45, 38] : [58, 48];
+    group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -bounds[0], bounds[0]);
+    group.current.position.z = THREE.MathUtils.clamp(group.current.position.z, -bounds[1], bounds[1]);
     camera.position.lerp(group.current.position.clone().add(new THREE.Vector3(14, 17, 17)), 1 - Math.pow(.002, delta));
     camera.lookAt(group.current.position.x, .5, group.current.position.z);
-    const near = spots.find((spot) => enabled(spot.id) && group.current!.position.distanceTo(new THREE.Vector3(...spot.position)) < 1.55);
+    const near = areaSpots.find((spot) => enabled(spot.id) && group.current!.position.distanceTo(new THREE.Vector3(...spot.position)) < 1.55);
     if (near && cooldown.current !== near.id) {
       cooldown.current = near.id;
       onInteract(near.id);
@@ -145,34 +166,48 @@ function Hero({ target, onInteract, enabled }: { target: [number, number] | null
   );
 }
 
-function World({ found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract }: { found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
+function World({ area, eastFound, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract }: { area: Area; eastFound: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
   const [target, setTarget] = useState<[number, number] | null>(null);
   const enabled = useMemo(() => (id: SpotId) => {
+    if (area === "eastRoad") {
+      if (id === "waystone") return true;
+      if (id === "restGrove") return eastFound.includes("waystone");
+      if (id === "duneOutlook") return eastFound.includes("restGrove");
+      return false;
+    }
     if (id === "lemme" || id === "gate") return true;
     if (id === "satchel") return metLemme;
     if (id === "trinket") return hasSatchel;
     if (id === "trader") return hasTrinket && !traded;
     return traded;
-  }, [hasSatchel, hasTrinket, metLemme, traded]);
-  const completed = (id: SpotId) => (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
+  }, [area, eastFound, hasSatchel, hasTrinket, metLemme, traded]);
+  const completed = (id: SpotId) => eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
+  const areaSpots = (area === "meeting" ? spots : eastSpots) as readonly { id: SpotId; position: readonly [number, number, number]; label: string }[];
   const handleGround = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
     setTarget([event.point.x, event.point.z]);
   };
   return (
     <>
-      <color attach="background" args={["#91b8ad"]} /><fog attach="fog" args={["#91b8ad", 23, 47]} />
+      <color attach="background" args={[area === "meeting" ? "#91b8ad" : "#b9b49a"]} /><fog attach="fog" args={[area === "meeting" ? "#91b8ad" : "#b9b49a", 25, 58]} />
       <ambientLight intensity={1.45} /><hemisphereLight args={["#e6f5ef", "#263f2d", 1.5]} />
       <directionalLight position={[9, 18, 8]} intensity={3.2} color="#fff0c8" castShadow shadow-mapSize={[2048, 2048]} />
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow onPointerDown={handleGround}>
-        <planeGeometry args={[38, 34]} /><meshStandardMaterial color="#467d54" roughness={1} />
+        <planeGeometry args={area === "meeting" ? [100, 86] : [124, 104]} /><meshStandardMaterial color={area === "meeting" ? "#467d54" : "#6f8b55"} roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, -.11]} position={[2.8, .025, -2]} receiveShadow onPointerDown={handleGround}>
-        <planeGeometry args={[3.2, 28]} /><meshStandardMaterial color="#b49a6d" roughness={1} />
+      <mesh rotation={[-Math.PI / 2, 0, area === "meeting" ? -.11 : -.5]} position={area === "meeting" ? [2.8, .025, -2] : [13, .025, -11]} receiveShadow onPointerDown={handleGround}>
+        <planeGeometry args={area === "meeting" ? [3.2, 92] : [5.2, 132]} /><meshStandardMaterial color={area === "meeting" ? "#b49a6d" : "#b7a371"} roughness={1} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, .08]} position={[-8.2, .04, 1]} onPointerDown={handleGround}>
-        <planeGeometry args={[2.8, 29]} /><meshStandardMaterial color="#4f9da6" roughness={.3} metalness={.08} />
+      <mesh rotation={[-Math.PI / 2, 0, area === "meeting" ? .08 : -.42]} position={area === "meeting" ? [-8.2, .04, 1] : [2, .04, -18]} onPointerDown={handleGround}>
+        <planeGeometry args={area === "meeting" ? [2.8, 90] : [3.8, 126]} /><meshStandardMaterial color="#4f9da6" roughness={.3} metalness={.08} />
       </mesh>
+      {area === "eastRoad" && <>
+        <mesh position={[44,.8,-39]} rotation={[0,.25,0]} castShadow><coneGeometry args={[8,2.1,9]} /><meshStandardMaterial color="#c4a05f" roughness={1} /></mesh>
+        <mesh position={[49,1.2,-43]} rotation={[0,-.2,0]} castShadow><coneGeometry args={[10,2.8,10]} /><meshStandardMaterial color="#d0ad67" roughness={1} /></mesh>
+        <mesh position={[-12,1.35,5]} castShadow><boxGeometry args={[.8,2.7,.7]} /><meshStandardMaterial color="#77776d" roughness={1} /></mesh>
+        <group position={[18,0,-18]}>{[-2,-1,0,1,2].map((x)=><Tree key={x} x={x*1.5} z={Math.abs(x)*.6} scale={.9+Math.abs(x)*.05} />)}</group>
+      </>}
+      {area === "meeting" && <>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, .05, 0]} receiveShadow onPointerDown={handleGround}>
         <ringGeometry args={[4.7, 6.1, 48]} /><meshStandardMaterial color="#82785f" roughness={1} />
       </mesh>
@@ -198,8 +233,10 @@ function World({ found, metLemme, hasSatchel, hasTrinket, traded, questComplete,
       <group position={[8.6, 0, -4.5]}>
         {[-1, 1].map((side) => <mesh key={side} position={[side * 1.05, 1.5, 0]} castShadow><boxGeometry args={[.65, 3, .75]} /><meshStandardMaterial color={questComplete ? "#a18cba" : "#77756d"} emissive={questComplete ? "#5a3d82" : "#000000"} emissiveIntensity={questComplete ? .7 : 0} /></mesh>)}
       </group>
-      {spots.map((spot) => <InteractionMarker key={spot.id} spot={spot} found={found} available={enabled(spot.id)} completed={completed(spot.id)} />)}
-      {spots.filter((spot) => spot.id === objectiveId).map((spot) => (
+      </>}
+      {(area === "meeting" ? outerTrees : eastTrees).map(([x,z,scale], index) => <Tree key={`outer-${index}`} x={x} z={z} scale={scale} />)}
+      {areaSpots.map((spot) => <InteractionMarker key={spot.id} spot={spot} found={found} available={enabled(spot.id)} completed={completed(spot.id)} />)}
+      {areaSpots.filter((spot) => spot.id === objectiveId).map((spot) => (
         <group key="guide" position={spot.position}>
           <mesh position={[0, 3.4, 0]}><coneGeometry args={[.22,.7,8]} /><meshBasicMaterial color="#ffe28a" transparent opacity={.9} /></mesh>
           <pointLight position={[0,2.6,0]} color="#ffd76b" intensity={12} distance={6} />
@@ -207,13 +244,13 @@ function World({ found, metLemme, hasSatchel, hasTrinket, traded, questComplete,
         </group>
       ))}
       {target && <mesh position={[target[0], .08, target[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.23, .37, 28]} /><meshBasicMaterial color="#f2d782" transparent opacity={.85} /></mesh>}
-      <Hero target={target} onInteract={onInteract} enabled={enabled} />
-      <ContactShadows position={[0, .06, 0]} opacity={.34} scale={38} blur={2.4} far={22} />
+      <Hero key={area} target={target} onInteract={onInteract} enabled={enabled} areaSpots={areaSpots} area={area} />
+      <ContactShadows position={[0, .06, 0]} opacity={.32} scale={area === "meeting" ? 100 : 124} blur={2.4} far={22} />
       <Environment preset="forest" environmentIntensity={.28} />
     </>
   );
 }
 
-export function ThreeWorld(props: { found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
+export function ThreeWorld(props: { area: Area; eastFound: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: SpotId) => void }) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [14, 17, 24], fov: 42, near: .1, far: 100 }}><World {...props} /></Canvas>;
 }

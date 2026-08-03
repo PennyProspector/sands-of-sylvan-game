@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | null;
+type Area = "meeting" | "eastRoad";
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "waystone" | "restGrove" | "duneOutlook" | null;
 
 type InventoryItem = {
   id: string;
@@ -68,6 +69,8 @@ const lessons = {
 
 export default function Home() {
   const [scene, setScene] = useState<Scene>("title");
+  const [area, setArea] = useState<Area>("meeting");
+  const [areaTransition, setAreaTransition] = useState(false);
   const [intro, setIntro] = useState(0);
   const [metLemme, setMetLemme] = useState(false);
   const [found, setFound] = useState<string[]>([]);
@@ -78,17 +81,20 @@ export default function Home() {
   const [satchelOpen, setSatchelOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
+  const [eastFound, setEastFound] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean };
+        const save = JSON.parse(raw) as { metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area; eastFound?: string[] };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
         setTraded(Boolean(save.traded));
+        setArea(save.area ?? "meeting");
+        setEastFound(save.eastFound ?? []);
       } catch {}
     }
     setLoaded(true);
@@ -96,31 +102,46 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded }));
-  }, [loaded, metLemme, found, inventory, traded]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ metLemme, found, inventory, traded, area, eastFound }));
+  }, [area, eastFound, loaded, metLemme, found, inventory, traded]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
+    if (area === "eastRoad") {
+      if (!eastFound.includes("waystone")) return "Use the map to find the first ancient waystone.";
+      if (!eastFound.includes("restGrove")) return "Follow the river bend to the sheltered grove.";
+      if (!eastFound.includes("duneOutlook")) return "Climb to the overlook where the Sand Hills begin.";
+      return "The eastern region has been mapped. More of the Sand Hills will open next.";
+    }
     if (!metLemme) return "Find Elder Lemme beneath the Crystal Tree.";
     if (!inventory.includes("satchel")) return "Follow the golden guide to the travel satchel.";
     if (!inventory.includes("riverBead")) return "Find a small trinket suitable for friendly trade.";
     if (!traded) return "Bring the river bead to the festival supply table.";
     if (!complete) return `Gather the farewell teachings · ${found.length}/3`;
     return "Return to the eastern gate and answer Lemme's riddle.";
-  }, [complete, found.length, inventory, metLemme, traded]);
+  }, [area, complete, eastFound, found.length, inventory, metLemme, traded]);
 
   const objectiveId = useMemo(() => {
+    if (area === "eastRoad") {
+      if (!eastFound.includes("waystone")) return "waystone";
+      if (!eastFound.includes("restGrove")) return "restGrove";
+      return "duneOutlook";
+    }
     if (!metLemme) return "lemme";
     if (!inventory.includes("satchel")) return "satchel";
     if (!inventory.includes("riverBead")) return "trinket";
     if (!traded) return "trader";
     if (!complete) return (["roots", "water", "fire"] as const).find((id) => !found.includes(id)) ?? "gate";
     return "gate";
-  }, [complete, found, inventory, metLemme, traded]);
+  }, [area, complete, eastFound, found, inventory, metLemme, traded]);
 
   const interact = (id: Exclude<Encounter, null>) => {
     if (id === "lemme") setEncounter("lemme");
     else if (id === "gate") setEncounter("gate");
+    else if ((id === "waystone" || id === "restGrove" || id === "duneOutlook") && area === "eastRoad" && !eastFound.includes(id)) {
+      setEastFound((current) => [...current, id]);
+      setEncounter(id);
+    }
     else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
       setInventory((current) => [...current, "satchel"]);
       setEncounter("satchel");
@@ -145,6 +166,16 @@ export default function Home() {
     setRiddleResult(right ? "right" : "wrong");
   };
 
+  const travelEast = () => {
+    setEncounter(null);
+    setAreaTransition(true);
+  };
+
+  const enterEastRoad = () => {
+    setArea("eastRoad");
+    setAreaTransition(false);
+  };
+
   return (
     <main className="game-shell">
       <div className="storybook">
@@ -152,6 +183,8 @@ export default function Home() {
           {scene === "world" && (
             <ThreeWorld
               found={found}
+              area={area}
+              eastFound={eastFound}
               metLemme={metLemme}
               hasSatchel={inventory.includes("satchel")}
               hasTrinket={inventory.includes("riverBead")}
@@ -165,7 +198,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal">R</div>
-                <div><span>Book I · Chapter Seven</span><strong>The Great Meeting Place</strong></div>
+                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "The Eastern Path"}</span><strong>{area === "meeting" ? "The Great Meeting Place" : "The Whispering East Road"}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>{Math.max(0, inventory.length - 1)}</b></button>
@@ -316,10 +349,38 @@ export default function Home() {
                   <h2>The first path awakens.</h2>
                   <p>Memory may guide the travelers, but it cannot choose for them. Beyond the gate, the Sand Hills await.</p>
                   <p className="chapter-complete">First playable chapter complete</p>
-                  <button className="primary" onClick={() => { setEncounter(null); setJournalOpen(true); }}>Open the journey journal</button>
+                  <button className="primary" onClick={travelEast}>Open the eastern path <span>→</span></button>
                 </>
               )}
             </article>
+          </div>
+        )}
+
+        {(encounter === "waystone" || encounter === "restGrove" || encounter === "duneOutlook") && (
+          <div className="modal-layer">
+            <article className="discovery-dialog region-discovery">
+              <div className="lesson-emblem">{encounter === "waystone" ? "⌖" : encounter === "restGrove" ? "♧" : "△"}</div>
+              <p className="kicker">The Whispering East Road</p>
+              <h2>{encounter === "waystone" ? "The First Waystone" : encounter === "restGrove" ? "A Place to Rest" : "The Sand Hills Revealed"}</h2>
+              <p>{encounter === "waystone"
+                ? "The marks on the stone match the map in the satchel. The old road bends toward the singing river."
+                : encounter === "restGrove"
+                  ? "A shelter ribbon hangs from a low branch. Friendly travelers may rest here without spending their provisions."
+                  : "Beyond the ridge, the land changes into a vast amber sea. The first desert paths wait beneath the moving sand."}</p>
+              <button className="primary" onClick={() => setEncounter(null)}>Continue exploring</button>
+            </article>
+          </div>
+        )}
+
+        {areaTransition && (
+          <div className="area-transition">
+            <div>
+              <p className="kicker">A new region opens</p>
+              <h2>The Whispering East Road</h2>
+              <p>The eastern stones separate, revealing a road through deep woodland, river bends, resting groves, and the first distant view of the Sand Hills.</p>
+              <p className="region-scale">A region twelve times larger than the first clearing</p>
+              <button className="primary" onClick={enterEastRoad}>Step beyond the gate <span>→</span></button>
+            </div>
           </div>
         )}
 
