@@ -5,10 +5,10 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan";
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing";
 
-const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9 };
+const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15 };
 
 function makeCollectibles(area: Area) {
   const key = areaKey[area];
@@ -26,6 +26,7 @@ function makeCollectibles(area: Area) {
   const relicPositions: Record<Area, readonly [number, number, number]> = {
     meeting: [-34, 0, 27], storm: [32, 0, 35], shallows: [-40, 0, 31], finder: [39, 0, -29],
     bridge: [-37, 0, 32], torrenMeadow: [42, 0, 30], northMeadow: [39, 0, -29], southStones: [-37, 0, 32], yarHut: [38, 0, 30],
+    hiddenRiver: [-41,0,30], highHills: [40,0,-30], oakPath: [-39,0,31], greatOak: [40,0,30], razorBank: [-40,0,-30], razorCrossing: [39,0,-30],
   };
   points.push({ id: `relic-${area}`, position: relicPositions[area], label: "Relic memory" });
   return points;
@@ -63,6 +64,12 @@ const storyRegions: Record<Exclude<Area, "meeting" | "northMeadow" | "southStone
   bridge: [{ id: "bridgeRiddle", position: [35, 0, -27], label: "Obsidian bridge riddle" }],
   torrenMeadow: [{ id: "krak", position: [22, 0, -14], label: "A desert traveler" }],
   yarHut: [{ id: "yar", position: [28, 0, -18], label: "Yar waits inside" }],
+  hiddenRiver: [{ id: "riverBends", position: [35, 0, -28], label: "The fifth river bend" }],
+  highHills: [{ id: "standingStone", position: [-34, 0, -25], label: "Ancient standing stone" }],
+  oakPath: [{ id: "oakTablet", position: [32, 0, -27], label: "Tablet of the Old Ones" }],
+  greatOak: [{ id: "cosmicWhisper", position: [30, 0, -23], label: "The Great Elder Oak" }],
+  razorBank: [{ id: "teamFailure", position: [34, 0, -27], label: "The immovable Grave-Stones" }],
+  razorCrossing: [{ id: "threefoldPlan", position: [35, 0, -28], label: "The final Grave-Stone" }],
 };
 
 const northSpots = [{ id: "northOutcome", position: [-38, 0, -34], label: "The grass gathers here" }] as const;
@@ -212,7 +219,7 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
-    if (area === "storm" || area === "shallows" || area === "bridge" || area === "torrenMeadow" || area === "yarHut") return true;
+    if (area !== "meeting" && area !== "finder" && area !== "northMeadow" && area !== "southStones") return true;
     if (area === "northMeadow") return id === "northOutcome";
     if (area === "southStones") return id === "southOutcome";
     if (id === "lemme" || id === "gate") return true;
@@ -270,6 +277,27 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
           <pointLight position={[0,1.8,3]} intensity={18} distance={8} color="#ffc56a" />
         </group>
         <group position={[10,0,-3]}>{[-2,-1,0,1,2].map(x=><Tree key={x} x={x*2} z={Math.abs(x)} scale={.9} />)}</group>
+      </>}
+      {area === "hiddenRiver" && <>
+        <mesh rotation={[-Math.PI/2,0,-.62]} position={[2,.09,-4]}><planeGeometry args={[8,138]} /><meshStandardMaterial color="#3d8792" metalness={.12} roughness={.28} /></mesh>
+        {Array.from({length:5},(_,index)=><mesh key={index} position={[-32+index*16,.35,24-index*12]} rotation={[0,index*.55,0]}><cylinderGeometry args={[1.1,1.45,.7,10]} /><meshStandardMaterial color="#77766c" roughness={1} /></mesh>)}
+      </>}
+      {area === "highHills" && <>
+        {Array.from({length:22},(_,index)=><mesh key={index} position={[((index*29)%110)-55,.8,((index*41)%86)-43]}><coneGeometry args={[5+(index%4),1.6+(index%3),10]} /><meshStandardMaterial color="#8e805e" roughness={1} /></mesh>)}
+        <mesh position={[-34,2.4,-25]} rotation={[0,.22,.08]} castShadow><boxGeometry args={[1.4,4.8,1.1]} /><meshStandardMaterial color="#69665d" roughness={1} /></mesh>
+      </>}
+      {area === "oakPath" && <>
+        {Array.from({length:15},(_,index)=><mesh key={index} position={[-36+index*5.1,.18,28-index*3.6]} rotation={[-Math.PI/2,0,index*.17]}><circleGeometry args={[1.35,7]} /><meshStandardMaterial color={index%3===0?"#9982b5":"#77756c"} emissive={index%3===0?"#50336e":"#000"} emissiveIntensity={.8} /></mesh>)}
+        <mesh position={[32,1.35,-27]}><boxGeometry args={[2.5,2.7,.45]} /><meshStandardMaterial color="#77736b" roughness={1} /></mesh>
+      </>}
+      {area === "greatOak" && <>
+        <group position={[30,0,-23]} scale={2.8}><CrystalTree /></group>
+        <pointLight position={[30,12,-23]} intensity={90} distance={35} color="#b999ef" />
+      </>}
+      {(area === "razorBank" || area === "razorCrossing") && <>
+        <mesh rotation={[-Math.PI/2,0,.12]} position={[8,.09,-9]}><planeGeometry args={[20,140]} /><meshStandardMaterial color="#284f61" metalness={.3} roughness={.2} /></mesh>
+        {[-8,8,24].map((x,index)=><mesh key={x} position={[x,2,-22-index*3]} rotation={[0,.25+index*.2,Math.PI/2]} castShadow><cylinderGeometry args={[1.7,2.1,8,8]} /><meshStandardMaterial color="#56565a" roughness={.9} /></mesh>)}
+        {area === "razorCrossing" && <mesh position={[12,.8,-24]} rotation={[0,.12,0]}><boxGeometry args={[8,1.6,38]} /><meshStandardMaterial color="#4e4d52" roughness={.82} /></mesh>}
       </>}
       {area === "northMeadow" && <>
         {Array.from({length:60},(_,index)=><mesh key={index} position={[((index*17)%108)-54,.32,((index*29)%88)-44]} rotation={[0,index*.7,0]}><coneGeometry args={[.12,.65,5]} /><meshStandardMaterial color={index%2?"#b9b764":"#d0c878"} emissive="#6c6b33" emissiveIntensity={.22} /></mesh>)}

@@ -60,6 +60,7 @@ kbd { padding:3px 5px; border:1px solid rgba(225,210,170,.45); color:#eadfc6; ba
 .remy-portrait { --character-color:#704b83; background:radial-gradient(circle at 50% 28%,#f0d9b8,transparent 18%),linear-gradient(155deg,#4a304e,#95698b 55%,#342839); }
 .yar-portrait { --character-color:#6c5035; background:radial-gradient(circle at 50% 28%,#efc987,transparent 18%),linear-gradient(155deg,#463527,#8b714d 55%,#342b23); }
 .companion-name { border-color:rgba(238,210,137,.65)!important; color:#f4e4ba!important; background:rgba(28,37,32,.86)!important; }
+.save-note { max-width:390px; margin:12px auto 0; color:#d9cdb5; font:11px/1.5 Arial,sans-serif; letter-spacing:.02em; }
 .dialogue-copy { display:flex; flex-direction:column; justify-content:center; align-items:flex-start; padding:clamp(28px,5vw,60px); text-align:left; }
 .dialogue-copy h2,.discovery-dialog h2,.riddle-dialog h2,.journal h2 { margin:5px 0 18px; font-size:clamp(29px,4vw,44px); line-height:1.05; font-weight:normal; }
 .dialogue-copy>p:not(.kicker),.discovery-dialog>p:not(.kicker),.riddle-dialog>p:not(.kicker) { color:#444b47; font-size:15px; line-height:1.7; }

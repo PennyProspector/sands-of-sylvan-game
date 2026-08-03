@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creation" | "world";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing";
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type InventoryItem = {
   id: string;
@@ -25,6 +25,7 @@ const itemCatalog: Record<string, InventoryItem> = {
   riverGlass: { id: "riverGlass", name: "River Glass", kind: "keepsake", icon: "◆", description: "Water-smoothed glass useful for lantern lenses and friendly exchanges." },
   healingMoss: { id: "healingMoss", name: "Comfort Moss", kind: "provision", icon: "♧", description: "Soft living moss used to cushion a resting place." },
   mapThread: { id: "mapThread", name: "Mapmaker's Thread", kind: "keepsake", icon: "⌁", description: "A strong colored thread used to mark routes across parchment maps." },
+  oakHandle: { id: "oakHandle", name: "Oak Body of the Staff", kind: "quest", icon: "♧", description: "The crooked first-oak body of the Staff of Dreams. Its Day, Night, and binding elements are still missing." },
 };
 
 const AG_GOAL = 100;
@@ -134,6 +135,12 @@ export default function Home() {
     if (area === "northMeadow") return routeResolved ? "The northern route is recorded. Continue toward Torren." : "Follow the singing grass and discover where the uncertain path leads.";
     if (area === "southStones") return routeResolved ? "The southern route is recorded. Continue toward Torren." : "Follow the standing stones across the dependable ridge.";
     if (area === "yarHut") return "Speak with Yar and earn the direction to the Great Elder Oak.";
+    if (area === "hiddenRiver") return "Follow Yar's route: three bends right, then two bends left.";
+    if (area === "highHills") return "Cross the high hills and pass around the ancient standing stone.";
+    if (area === "oakPath") return "Copy the cosmic pathway before stepping onto the shifting stone path.";
+    if (area === "greatOak") return inventory.includes("oakHandle") ? "The first relic component is safe. Follow the newly revealed path." : "Help Sef speak the whispers of the cosmos to the Great Elder Oak.";
+    if (area === "razorBank") return "Study why three separate attempts cannot move the Grave-Stone.";
+    if (area === "razorCrossing") return "Combine strength, knowledge, and craft to bridge the Razor-Gash River.";
     if (area === "storm") return "Find shelter in the broken storm and anchor the three without fighting the sky.";
     if (area === "shallows") return "Listen for the safe rhythm hidden inside the Churning Shallows.";
     if (area === "finder") return chapterEight.includes("constellation") ? "Search the edge of the dunes for the Finder's Stone." : "Read the constellation marks on the travelers' parchment.";
@@ -151,6 +158,12 @@ export default function Home() {
     if (area === "northMeadow") return "northOutcome";
     if (area === "southStones") return "southOutcome";
     if (area === "yarHut") return "yar";
+    if (area === "hiddenRiver") return "riverBends";
+    if (area === "highHills") return "standingStone";
+    if (area === "oakPath") return "oakTablet";
+    if (area === "greatOak") return "cosmicWhisper";
+    if (area === "razorBank") return "teamFailure";
+    if (area === "razorCrossing") return "threefoldPlan";
     if (area === "storm") return "stormAnchor";
     if (area === "shallows") return "riverPattern";
     if (area === "finder") return chapterEight.includes("constellation") ? "finderStone" : "constellation";
@@ -206,6 +219,12 @@ export default function Home() {
     }
     else if ((id === "northOutcome" || id === "southOutcome") && routeResolved) setEncounter(id);
     else if (id === "yar" && area === "yarHut") setEncounter("yar");
+    else if (id === "riverBends" && area === "hiddenRiver") setEncounter("riverBends");
+    else if (id === "standingStone" && area === "highHills") setEncounter("standingStone");
+    else if (id === "oakTablet" && area === "oakPath") setEncounter("oakTablet");
+    else if (id === "cosmicWhisper" && area === "greatOak") setEncounter("cosmicWhisper");
+    else if (id === "teamFailure" && area === "razorBank") setEncounter("teamFailure");
+    else if (id === "threefoldPlan" && area === "razorCrossing") setEncounter("threefoldPlan");
     else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
       setInventory((current) => [...current, "satchel"]);
       setEncounter("satchel");
@@ -257,12 +276,25 @@ export default function Home() {
     setAreaTransition(true);
   };
 
+  const restartJourney = () => {
+    localStorage.removeItem("sylvan-save-v1");
+    setArea("meeting"); setPendingArea(null); setAreaTransition(false); setIntro(0);
+    setMetLemme(false); setFound([]); setInventory([]); setTraded(false); setEncounter(null);
+    setRiddleResult("idle"); setEastFound([]); setChapterEight([]); setRouteChoice(null);
+    setRouteOutcome(null); setRouteResolved(false); setAgCount(0); setCollectedFinds([]);
+    setFindCounts({}); setRelicPieces([]); setScene("creation");
+  };
+
   const areaNames: Record<Area, string> = {
     meeting: "The Great Meeting Place", storm: "The Broken Sky", shallows: "The Churning Shallows",
     finder: "The Edge of the Great Dunes", bridge: "The Obsidian Crossing",
     torrenMeadow: "The Meadow Beyond", northMeadow: "The Singing Grass Route", southStones: "The Standing Stone Route",
     yarHut: "Yar's Root-and-Stone Hut",
+    hiddenRiver: "The Hidden River Bends", highHills: "The High Hills", oakPath: "The Path of the Old Ones",
+    greatOak: "The Great Elder Oak", razorBank: "The Razor-Gash River", razorCrossing: "The Three-Fold Crossing",
   };
+
+  const hasProgress = metLemme || found.length > 0 || area !== "meeting";
 
   return (
     <main className="game-shell">
@@ -288,7 +320,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal">R</div>
-                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : "Chapter Eight"}</span><strong>{areaNames[area]}</strong></div>
+                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : ["storm","shallows","finder","bridge"].includes(area) ? "Chapter Eight" : ["torrenMeadow","northMeadow","southStones","yarHut","hiddenRiver","highHills"].includes(area) ? "Chapter Nine" : "Chapter Ten"}</span><strong>{areaNames[area]}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
@@ -313,8 +345,9 @@ export default function Home() {
               <h1>Sands <small>of</small> Sylvan</h1>
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
-              <button className="primary" onClick={() => { setIntro(0); setScene("creation"); }}>Begin the Journey <span>→</span></button>
-              {(metLemme || found.length > 0) && <button className="continue" onClick={() => setScene("world")}>Continue saved journey</button>}
+              {hasProgress && <button className="primary" onClick={() => setScene("world")}>Continue from {areaNames[area]} <span>→</span></button>}
+              <button className={hasProgress ? "continue" : "primary"} onClick={restartJourney}>{hasProgress ? "Start again from the beginning" : "Begin the Journey"} {!hasProgress && <span>→</span>}</button>
+              {hasProgress && <p className="save-note">Your current journey is saved. Starting again deliberately replaces that progress; future chapters cannot be selected or skipped.</p>}
               <p className="gentle-note">No combat · Explore, learn, listen, remember</p>
             </div>
           </section>
@@ -573,10 +606,109 @@ export default function Home() {
                   {riddleResult === "wrong" && <p className="try-again">Yar gestures toward the acorn marks carved into his table. “Look before you answer again.”</p>}
                 </> : <>
                   <p>“The oak and its acorn. Correct. At first light, follow the hidden river: three bends right, two bends left, over the high hills and around the standing stone.”</p>
-                  <p className="chapter-complete">Yar's guidance recorded · The path to the Great Elder Oak will open in the next build</p>
-                  <button className="primary" onClick={() => { setRiddleResult("idle"); setEncounter(null); }}>Rest at Yar's hut</button>
+                  <p className="chapter-complete">Yar's guidance recorded · No later region opens until this direction is earned</p>
+                  <button className="primary" onClick={() => { setRiddleResult("idle"); openArea("hiddenRiver", "yarGuidance"); }}>Leave at first light <span>→</span></button>
                 </>}
               </div>
+            </article>
+          </div>
+        )}
+
+        {encounter === "riverBends" && (
+          <div className="modal-layer">
+            <article className="riddle-dialog">
+              <p className="kicker">Chapter Nine · Yar's hidden river</p>
+              <h2>Remember the route exactly.</h2>
+              <p className="riddle">The path forks beside five river bends. Which sequence did Yar give?</p>
+              <div className="answers">
+                <button onClick={() => setRiddleResult("wrong")}>Two right, three left</button>
+                <button onClick={() => setRiddleResult("right")}>Three right, two left</button>
+                <button onClick={() => setRiddleResult("wrong")}>Follow every left bend</button>
+              </div>
+              {riddleResult === "wrong" && <p className="try-again">The map thread loosens. Sef returns to the words as they were spoken, not as he expected them to be.</p>}
+              {riddleResult === "right" && <button className="primary" onClick={() => { setRiddleResult("idle"); openArea("highHills", "riverBends"); }}>Mark the five bends <span>→</span></button>}
+            </article>
+          </div>
+        )}
+
+        {encounter === "standingStone" && (
+          <div className="modal-layer">
+            <article className="character-dialog">
+              <div className="portrait story-portrait ma-yan-portrait"><span>Ma Yan</span></div>
+              <div className="dialogue-copy">
+                <p className="kicker">The High Hills · The standing stone</p>
+                <h2>The landmark is a guide, not a destination.</h2>
+                <p>Ma Yan studies the wind-worn side of the stone. “Yar said around it—not through it, over it, or beneath it. Sometimes strength means refusing the shortest route.”</p>
+                <p>Beyond the safe curve, statues of the Old Ones emerge beneath the branches of an immeasurable oak.</p>
+                <button className="primary" onClick={() => openArea("oakPath", "standingStone")}>Take the patient path <span>→</span></button>
+              </div>
+            </article>
+          </div>
+        )}
+
+        {encounter === "oakTablet" && (
+          <div className="modal-layer">
+            <article className="discovery-dialog">
+              <div className="lesson-emblem">▱</div>
+              <p className="kicker">The pathway of the Old Ones</p>
+              <h2>Copy before you step.</h2>
+              <p>The tablet warns that one careless step will turn the travelers into part of the past. Sef copies every cosmic marking; Remy checks the spacing; Ma Yan waits instead of rushing ahead.</p>
+              <p className="riddle">Only when the final mark is recorded do the correct stones glow in a changing, dance-like sequence.</p>
+              <button className="primary" onClick={() => openArea("greatOak", "oakTablet")}>Follow the copied pattern <span>→</span></button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "cosmicWhisper" && (
+          <div className="modal-layer">
+            <article className="character-dialog">
+              <div className="portrait story-portrait sef-portrait"><span>Sef Isles</span></div>
+              <div className="dialogue-copy">
+                <p className="kicker">The Great Elder Oak · Sef's trial</p>
+                {!inventory.includes("oakHandle") ? <>
+                  <h2>Only one who speaks the whisper may receive it.</h2>
+                  <p>Sef lets structure become rhythm. His feet tremble in the language of the earth while his hands trace the breath above. The Oak answers each motion with silver-and-purple light.</p>
+                  <p>“True words,” the Great Oak rumbles. “But this is only one of three. Day, Night, and Ag must yet be understood.”</p>
+                  <button className="primary" onClick={() => { setInventory((current) => current.includes("oakHandle") ? current : [...current, "oakHandle"]); setChapterEight((current) => [...current, "oakHandle"]); }}>Receive the oak body of the Staff</button>
+                </> : <>
+                  <h2>The first physical component is carried.</h2>
+                  <p>The crooked oak body hums in the satchel, incomplete but awake enough to reveal a new route beyond the trees.</p>
+                  <button className="primary" onClick={() => openArea("razorBank", "oakHandle")}>Follow the revealed path <span>→</span></button>
+                </>}
+              </div>
+            </article>
+          </div>
+        )}
+
+        {encounter === "teamFailure" && (
+          <div className="modal-layer">
+            <article className="discovery-dialog">
+              <div className="lesson-emblem">△</div>
+              <p className="kicker">Chapter Ten · The Razor-Gash River</p>
+              <h2>Three strengths, three separate failures</h2>
+              <p>Ma Yan's force cannot keep footing. Remy's clever charge breaks the anchoring root. Sef's wind lift collapses when river mist changes the air. None intended harm, yet each acted alone.</p>
+              <blockquote>“We are three individuals traveling together,” Ma Yan realizes, “but we are not yet acting as one.”</blockquote>
+              <button className="primary" onClick={() => openArea("razorCrossing", "teamFailure")}>Plan as one <span>→</span></button>
+            </article>
+          </div>
+        )}
+
+        {encounter === "threefoldPlan" && (
+          <div className="modal-layer">
+            <article className="riddle-dialog">
+              <p className="kicker">The Three-Fold Cord</p>
+              <h2>How should the final Grave-Stone move?</h2>
+              <p className="riddle">One attempt remains. Match each traveler to the part only they can provide.</p>
+              <div className="answers">
+                <button onClick={() => setRiddleResult("wrong")}>Ma Yan lifts · Remy pushes · Sef watches</button>
+                <button onClick={() => setRiddleResult("right")}>Sef cushions · Ma Yan guides · Remy controls</button>
+                <button onClick={() => setRiddleResult("wrong")}>Remy blasts · Sef lifts · Ma Yan jumps</button>
+              </div>
+              {riddleResult === "wrong" && <p className="try-again">The stone shifts dangerously. No traveler can become unnecessary in a three-fold plan.</p>}
+              {riddleResult === "right" && <>
+                <p className="chapter-complete">The Grave-Stone settles across the river. Chapter Ten complete · The trio has learned convergence.</p>
+                <button className="primary" onClick={() => { setRiddleResult("idle"); setChapterEight((current) => current.includes("threefoldCrossing") ? current : [...current, "threefoldCrossing"]); setEncounter(null); }}>Cross together</button>
+              </>}
             </article>
           </div>
         )}
@@ -632,6 +764,12 @@ export default function Home() {
                 : pendingArea === "bridge" ? "The Finder's Stone leads to a canyon, an unfinished obsidian bridge, and a ring of blue fire."
                 : pendingArea === "torrenMeadow" ? "The bridge locks into place. Beyond it, the sand gathers into the shape of a waiting traveler."
                 : pendingArea === "yarHut" ? "The chosen paths meet again beside a hidden river. Smoke and warm lamplight rise from Yar's root-and-stone hut."
+                : pendingArea === "hiddenRiver" ? "Yar's directions become the only safe route. The river folds through five nearly identical bends."
+                : pendingArea === "highHills" ? "Beyond the fifth bend, the land rises. One ancient standing stone marks the patient way forward."
+                : pendingArea === "oakPath" ? "Statues of the Old Ones guard a pathway whose stones remember every careless step."
+                : pendingArea === "greatOak" ? "Silver-and-purple leaves fill the sky. The Great Elder Oak has heard the three approaching."
+                : pendingArea === "razorBank" ? "The oak component reveals a route to a river of raw kinetic force and three immovable Grave-Stones."
+                : pendingArea === "razorCrossing" ? "Separate effort has failed. The final attempt must weave protector, scholar, and pathfinder into one system."
                 : "The choice is made. The landscape turns, and the journey remembers the direction chosen."}</p>
               <p className="region-scale">A region twelve times larger than the first clearing</p>
               <button className="primary" onClick={enterPendingArea}>Step onto the new path <span>→</span></button>
