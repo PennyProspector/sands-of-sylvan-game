@@ -1,20 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-type Point = { x: number; y: number };
-const WORLD = { width: 1200, height: 760 };
-const START = { x: 590, y: 610 };
-const STEP = 18;
+import { useState } from "react";
+import { ThreeWorld } from "./ThreeWorld";
 const discoveries = [
   { id: "staff", x: 590, y: 335, icon: "✦", title: "The Dreaming Dais", text: "A silver-rooted hollow waits in the stone. Something ancient remembers the Staff of Dreams." },
   { id: "loom", x: 890, y: 210, icon: "◈", title: "Threads on the Wind", text: "Six colors cross for a heartbeat—fire, water, earth, air, light, and the quiet between stars." },
   { id: "stag", x: 265, y: 245, icon: "☾", title: "The Moon-Stag’s Passing", text: "Silver hoofprints end at the pool. The reeds lean toward a path only dreams can see." },
-];
-const blocked = [
-  { x: 70, y: 80, w: 200, h: 160 }, { x: 940, y: 70, w: 190, h: 185 },
-  { x: 70, y: 520, w: 250, h: 150 }, { x: 900, y: 530, w: 230, h: 150 },
-  { x: 430, y: 110, w: 150, h: 85 },
 ];
 const birthOfSylvan = [
   { label: "Before the first light", title: "There was only stillness.", text: "Before names were spoken and before stars learned to shine, there was only the breath of the cosmos." },
@@ -26,67 +17,21 @@ const birthOfSylvan = [
 export default function Home() {
   const [started, setStarted] = useState(false);
   const [introStep, setIntroStep] = useState(-1);
-  const [position, setPosition] = useState<Point>(START);
   const [found, setFound] = useState<string[]>([]);
   const [message, setMessage] = useState<(typeof discoveries)[number] | null>(null);
   const [sound, setSound] = useState(true);
-
-  const move = useCallback((dx: number, dy: number) => {
-    if (!started || message) return;
-    setPosition((current) => {
-      const next = {
-        x: Math.max(35, Math.min(WORLD.width - 35, current.x + dx)),
-        y: Math.max(35, Math.min(WORLD.height - 35, current.y + dy)),
-      };
-      const hit = blocked.some((b) => next.x > b.x - 18 && next.x < b.x + b.w + 18 && next.y > b.y - 18 && next.y < b.y + b.h + 18);
-      return hit ? current : next;
-    });
-  }, [message, started]);
-
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      const controls: Record<string, Point> = {
-        ArrowUp: { x: 0, y: -STEP }, w: { x: 0, y: -STEP },
-        ArrowDown: { x: 0, y: STEP }, s: { x: 0, y: STEP },
-        ArrowLeft: { x: -STEP, y: 0 }, a: { x: -STEP, y: 0 },
-        ArrowRight: { x: STEP, y: 0 }, d: { x: STEP, y: 0 },
-      };
-      const direction = controls[event.key];
-      if (direction) { event.preventDefault(); move(direction.x, direction.y); }
-      if (event.key === "Escape") setMessage(null);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [move]);
-
-  useEffect(() => {
-    if (!started || message) return;
-    const nearby = discoveries.find((item) => Math.hypot(position.x - item.x, position.y - item.y) < 48 && !found.includes(item.id));
-    if (nearby) { setFound((current) => [...current, nearby.id]); setMessage(nearby); }
-  }, [found, message, position, started]);
+  const discover = (id: string) => {
+    const item = discoveries.find((entry) => entry.id === id);
+    if (!item || found.includes(id) || message) return;
+    setFound((current) => [...current, id]);
+    setMessage(item);
+  };
 
   return (
     <main className="game-shell">
       <div className="story-frame">
         <div className="game-viewport" aria-label="Whisperwood Glade exploration area">
-          <div className="world" style={{ transform: `translate(calc(50% - ${position.x}px), calc(50% - ${position.y}px))` }}>
-            <div className="path path-one" /><div className="path path-two" />
-            <div className="water"><span>·</span><span>⌁</span><span>·</span></div>
-            {blocked.map((area, index) => (
-              <div className={`grove grove-${index}`} key={index} style={{ left: area.x, top: area.y, width: area.w, height: area.h }}>
-                <i>♠</i><i>♣</i><i>♠</i><i>♣</i>
-              </div>
-            ))}
-            <div className="crystal-tree" aria-label="Crystal Tree">♢</div>
-            {discoveries.map((item) => (
-              <div key={item.id} className={`discovery ${found.includes(item.id) ? "found" : ""}`} style={{ left: item.x, top: item.y }} title={item.title}>
-                <span>{item.icon}</span>
-              </div>
-            ))}
-            <div className="hero" style={{ left: position.x, top: position.y }}>
-              <span className="wings">〈 〉</span><span className="hero-body" /><span className="hero-shadow" />
-            </div>
-          </div>
+          {started && <ThreeWorld found={found} onDiscover={discover} />}
           {started && <>
             <header className="hud">
               <div><span className="eyebrow">Chapter I</span><strong>Whisperwood Glade</strong></div>
@@ -96,12 +41,7 @@ export default function Home() {
             </header>
             <button className="sound" onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "♫" : "♪"}</button>
             <div className="quest"><span>Current whisper</span><strong>{found.length === 3 ? "The glade remembers you." : "Follow the drifting lights."}</strong></div>
-            <div className="controls" aria-label="Movement controls">
-              <button onClick={() => move(0, -STEP)} aria-label="Move up">↑</button>
-              <button onClick={() => move(-STEP, 0)} aria-label="Move left">←</button>
-              <button onClick={() => move(0, STEP)} aria-label="Move down">↓</button>
-              <button onClick={() => move(STEP, 0)} aria-label="Move right">→</button>
-            </div>
+            <div className="move-hint"><span>Move</span><strong>Click the ground · Arrow keys · WASD</strong></div>
           </>}
         </div>
         {!started && <section className={`title-screen ${introStep >= 0 ? "creation-mode" : ""}`}>
