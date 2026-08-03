@@ -13,6 +13,8 @@ type InventoryItem = {
   kind: "keepsake" | "provision" | "map" | "quest";
   icon: string;
   description: string;
+  rarity?: "Common" | "Uncommon" | "Rare";
+  laterUse?: string;
 };
 
 const itemCatalog: Record<string, InventoryItem> = {
@@ -21,14 +23,37 @@ const itemCatalog: Record<string, InventoryItem> = {
   journeyBread: { id: "journeyBread", name: "Journey Bread", kind: "provision", icon: "◇", description: "A wrapped portion of festival bread. Restores strength during a long journey." },
   shelterRibbon: { id: "shelterRibbon", name: "Shelter Ribbon", kind: "provision", icon: "⌁", description: "A woven token recognized by friendly village shelters." },
   eastRoadMap: { id: "eastRoadMap", name: "Map to the Sand Hills", kind: "map", icon: "▱", description: "A hand-marked route from the Great Meeting Place toward the first desert path." },
-  windSeed: { id: "windSeed", name: "Whistling Seed", kind: "keepsake", icon: "❧", description: "A hollow seed that sings in moving air. Some guides trade for these." },
-  riverGlass: { id: "riverGlass", name: "River Glass", kind: "keepsake", icon: "◆", description: "Water-smoothed glass useful for lantern lenses and friendly exchanges." },
-  healingMoss: { id: "healingMoss", name: "Comfort Moss", kind: "provision", icon: "♧", description: "Soft living moss used to cushion a resting place." },
-  mapThread: { id: "mapThread", name: "Mapmaker's Thread", kind: "keepsake", icon: "⌁", description: "A strong colored thread used to mark routes across parchment maps." },
+  flint: { id: "flint", name: "Piece of Flint", kind: "keepsake", icon: "◆", rarity: "Common", description: "A hard, sharp-edged stone. Its importance is not immediately clear.", laterUse: "When struck correctly, flint can make a spark, shape a cutting edge, or leave a durable trail mark." },
+  plantFiber: { id: "plantFiber", name: "Twist of Plant Fiber", kind: "keepsake", icon: "⌁", rarity: "Common", description: "A small length of strong natural fiber. It seems too simple to matter—yet.", laterUse: "Several fibers can be twisted into cord for repairs, shelter ties, map bundles, and careful bindings." },
+  windSeed: { id: "windSeed", name: "Whistling Seed", kind: "keepsake", icon: "❧", rarity: "Uncommon", description: "A hollow seed that sings in moving air. Some guides trade for these." },
+  riverGlass: { id: "riverGlass", name: "River Glass", kind: "keepsake", icon: "◇", rarity: "Uncommon", description: "Water-smoothed glass useful for lantern lenses and friendly exchanges." },
+  healingMoss: { id: "healingMoss", name: "Comfort Moss", kind: "provision", icon: "♧", rarity: "Rare", description: "Soft living moss used to cushion a resting place." },
+  mapThread: { id: "mapThread", name: "Mapmaker's Thread", kind: "keepsake", icon: "▱", rarity: "Rare", description: "A strong colored thread used to mark routes across parchment maps." },
   oakHandle: { id: "oakHandle", name: "Oak Body of the Staff", kind: "quest", icon: "♧", description: "The crooked first-oak body of the Staff of Dreams. Its Day, Night, and binding elements are still missing." },
 };
 
 const AG_GOAL = 100;
+
+function inferUnlocked(save: { area?: Area | "eastRoad"; metLemme?: boolean; found?: string[]; traded?: boolean; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeResolved?: boolean }) {
+  const unlocked: Area[] = ["meeting"];
+  const add = (value: Area) => { if (!unlocked.includes(value)) unlocked.push(value); };
+  const progress = save.chapterEight ?? [];
+  if (save.metLemme && (save.found?.length ?? 0) >= 3 && save.traded) add("storm");
+  if (progress.includes("stormAnchor")) add("shallows");
+  if (progress.includes("riverPattern")) add("finder");
+  if (progress.includes("finderStone")) add("bridge");
+  if (progress.includes("bridgeRiddle")) add("torrenMeadow");
+  if (save.routeChoice) add(save.routeChoice === "north" ? "northMeadow" : "southStones");
+  if (save.routeResolved) add("yarHut");
+  if (progress.includes("yarGuidance")) add("hiddenRiver");
+  if (progress.includes("riverBends")) add("highHills");
+  if (progress.includes("standingStone")) add("oakPath");
+  if (progress.includes("oakTablet")) add("greatOak");
+  if (progress.includes("oakHandle")) add("razorBank");
+  if (progress.includes("teamFailure")) add("razorCrossing");
+  if (save.area && save.area !== "eastRoad") add(save.area);
+  return unlocked;
+}
 
 const creation = [
   {
@@ -87,6 +112,7 @@ export default function Home() {
   const [encounter, setEncounter] = useState<Encounter>(null);
   const [journalOpen, setJournalOpen] = useState(false);
   const [satchelOpen, setSatchelOpen] = useState(false);
+  const [levelPickerOpen, setLevelPickerOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
   const [eastFound, setEastFound] = useState<string[]>([]);
@@ -99,13 +125,14 @@ export default function Home() {
   const [findCounts, setFindCounts] = useState<Record<string, number>>({});
   const [relicPieces, setRelicPieces] = useState<string[]>([]);
   const [lastFind, setLastFind] = useState<string>("windSeed");
+  const [unlockedAreas, setUnlockedAreas] = useState<Area[]>(["meeting"]);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[] };
+        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[] };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
@@ -120,6 +147,7 @@ export default function Home() {
         setCollectedFinds(save.collectedFinds ?? []);
         setFindCounts(save.findCounts ?? {});
         setRelicPieces(save.relicPieces ?? []);
+        setUnlockedAreas(save.unlockedAreas?.length ? save.unlockedAreas : inferUnlocked(save));
       } catch {}
     }
     setLoaded(true);
@@ -127,8 +155,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces }));
-  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas }));
+  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved, unlockedAreas]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
@@ -187,13 +215,19 @@ export default function Home() {
       return;
     }
     if (id.startsWith("find-") && !collectedFinds.includes(id)) {
-      const types = ["windSeed", "riverGlass", "healingMoss", "mapThread"];
+      const types = ["flint", "plantFiber", "flint", "plantFiber", "windSeed", "riverGlass", "healingMoss", "mapThread"];
       const index = Number(id.split("-").at(-1) ?? 0);
       const type = types[index % types.length];
+      const nextCount = (findCounts[type] ?? 0) + 1;
+      const rarity = itemCatalog[type].rarity ?? "Common";
       setCollectedFinds((current) => [...current, id]);
-      setFindCounts((current) => ({ ...current, [type]: (current[type] ?? 0) + 1 }));
+      setFindCounts((current) => ({ ...current, [type]: nextCount }));
       setLastFind(type);
-      setEncounter("randomFind");
+      const shouldExplain = nextCount === 1
+        || (rarity === "Common" && [3, 8, 15].includes(nextCount))
+        || (rarity === "Uncommon" && [2, 5].includes(nextCount))
+        || rarity === "Rare";
+      if (shouldExplain) setEncounter("randomFind");
       return;
     }
     if (id.startsWith("relic-") && !collectedFinds.includes(id)) {
@@ -263,7 +297,10 @@ export default function Home() {
   };
 
   const enterPendingArea = () => {
-    if (pendingArea) setArea(pendingArea);
+    if (pendingArea) {
+      setArea(pendingArea);
+      setUnlockedAreas((current) => current.includes(pendingArea) ? current : [...current, pendingArea]);
+    }
     setAreaTransition(false);
     setPendingArea(null);
   };
@@ -291,6 +328,13 @@ export default function Home() {
   };
 
   const hasProgress = metLemme || found.length > 0 || area !== "meeting";
+
+  const startAtUnlockedArea = (selected: Area) => {
+    if (!unlockedAreas.includes(selected)) return;
+    setArea(selected);
+    setLevelPickerOpen(false);
+    setScene("world");
+  };
 
   return (
     <main className="game-shell">
@@ -342,11 +386,32 @@ export default function Home() {
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
               {hasProgress && <button className="primary" onClick={() => setScene("world")}>Continue from {areaNames[area]} <span>→</span></button>}
+              {hasProgress && <button className="continue" onClick={() => setLevelPickerOpen(true)}>Choose an unlocked starting point</button>}
               <button className={hasProgress ? "continue" : "primary"} onClick={revisitBeginning}>{hasProgress ? "Revisit from the beginning" : "Begin the Journey"} {!hasProgress && <span>→</span>}</button>
               {hasProgress && <p className="save-note">Revisiting resets only your location in the story. Your satchel, Ag stones, useful finds, relic pieces, Staff component, and learned knowledge remain yours. You must still travel forward in order.</p>}
               <p className="gentle-note">No combat · Explore, learn, listen, remember</p>
             </div>
           </section>
+        )}
+
+        {levelPickerOpen && (
+          <div className="modal-layer">
+            <article className="journal level-picker">
+              <button className="close" onClick={() => setLevelPickerOpen(false)} aria-label="Close level chooser">×</button>
+              <p className="kicker">Previously reached locations</p>
+              <h2>Where would you like to begin?</h2>
+              <p>Only places reached through normal play are available. Choosing an earlier location never removes inventory or knowledge.</p>
+              <div className="level-grid">
+                {unlockedAreas.map((unlocked, index) => (
+                  <button key={unlocked} onClick={() => startAtUnlockedArea(unlocked)}>
+                    <span>Level {index + 1}</span>
+                    <strong>{areaNames[unlocked]}</strong>
+                    <small>{unlocked === area ? "Current saved location" : "Unlocked"}</small>
+                  </button>
+                ))}
+              </div>
+            </article>
+          </div>
         )}
 
         {scene === "creation" && (
@@ -728,9 +793,11 @@ export default function Home() {
           <div className="modal-layer">
             <article className="discovery-dialog">
               <div className="lesson-emblem">{itemCatalog[lastFind].icon}</div>
-              <p className="kicker">A useful wandering find</p>
+              <p className={`kicker rarity-${(itemCatalog[lastFind].rarity ?? "common").toLowerCase()}`}>{itemCatalog[lastFind].rarity ?? "Common"} wandering find</p>
               <h2>{itemCatalog[lastFind].name}</h2>
-              <p>{itemCatalog[lastFind].description}</p>
+              <p>{(findCounts[lastFind] ?? 0) >= 3 && itemCatalog[lastFind].laterUse ? itemCatalog[lastFind].laterUse : itemCatalog[lastFind].description}</p>
+              {(lastFind === "flint" || lastFind === "plantFiber") && (findCounts[lastFind] ?? 0) < 3 && <p className="system-note">Question recorded: What is this, and what might it become useful for?</p>}
+              {(lastFind === "flint" || lastFind === "plantFiber") && (findCounts[lastFind] ?? 0) >= 3 && <p className="system-note">Repeated discoveries have turned an unanswered question into practical knowledge.</p>}
               <button className="primary" onClick={() => setEncounter(null)}>Keep it for the journey</button>
             </article>
           </div>
@@ -800,7 +867,7 @@ export default function Home() {
                 <section className="inventory-item relic-stack"><i>✧</i><div><span>Relic memories</span><strong>Staff fragments × {relicPieces.length}</strong><p>Each explored region holds one piece of the knowledge surrounding the Staff of Dreams.</p></div></section>
                 {Object.entries(findCounts).map(([id,count]) => {
                   const item = itemCatalog[id];
-                  return <section key={id} className={`inventory-item ${item.kind}`}><i>{item.icon}</i><div><span>useful find · stacked</span><strong>{item.name} × {count}</strong><p>{item.description}</p></div></section>;
+                  return <section key={id} className={`inventory-item ${item.kind}`}><i>{item.icon}</i><div><span>{item.rarity ?? "Common"} find · stacked</span><strong>{item.name} × {count}</strong><p>{count >= 3 && item.laterUse ? item.laterUse : item.description}</p></div></section>;
                 })}
                 {inventory.filter((id) => id !== "satchel").length ? inventory.filter((id) => id !== "satchel").map((id) => {
                   const item = itemCatalog[id];

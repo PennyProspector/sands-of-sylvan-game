@@ -18,7 +18,7 @@ function makeCollectibles(area: Area) {
     const z = (((index * 43 + key * 11) % 84) - 42);
     points.push({ id: `ag-${area}-${index}`, position: [x, 0, z], label: "Ag glimmer" });
   }
-  for (let index = 0; index < 4; index++) {
+  for (let index = 0; index < 8; index++) {
     const x = (((index * 41 + key * 23) % 98) - 49);
     const z = (((index * 31 + key * 19) % 78) - 39);
     points.push({ id: `find-${area}-${index}`, position: [x, 0, z], label: "Wandering find" });
