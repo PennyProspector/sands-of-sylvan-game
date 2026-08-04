@@ -1021,6 +1021,17 @@ export default function Home() {
                   <div><strong>{found.includes(id) ? lessons[id].title : "An unheard teaching"}</strong><p>{found.includes(id) ? lessons[id].journal : "Explore the circle to reveal this memory."}</p></div>
                 </section>
               ))}
+              <div className="visual-archive">
+                <p className="kicker">The Visual Archive</p>
+                <h3>Faces and wonders recorded in lore</h3>
+                <div className="archive-grid">
+                  <article style={{backgroundImage:'url("/elders/eb-need-dialogue-v1.png")'}}><span>Elder</span><strong>Eb Need</strong></article>
+                  <article style={{backgroundImage:'url("/elders/nimy-dialogue-v1.png")'}}><span>Elder</span><strong>Nimy</strong></article>
+                  <article className={found.includes("roots") ? "" : "unrevealed"} style={found.includes("roots") ? {backgroundImage:'url("/creatures/moon-stag-v1.png")'} : undefined}><span>{found.includes("roots") ? "Creature of Lore" : "Unheard Path"}</span><strong>{found.includes("roots") ? "The Moon Stag" : "A presence in the forest"}</strong></article>
+                  <article className="unrevealed"><span>First Relic</span><strong>{inventory.includes("oakHandle") ? "The Staff awaits its crystals" : "Its complete form is still hidden"}</strong></article>
+                </div>
+                <p className="archive-note">The completed Staff of Dreams remains concealed until the journey earns every piece.</p>
+              </div>
               <footer>Progress is saved automatically on this device.</footer>
             </article>
           </div>
