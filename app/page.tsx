@@ -10,6 +10,8 @@ if (libraryIssues.length) {
 
 type Scene = "title" | "creator" | "creation" | "world";
 type Area = AreaId;
+type ConversationMode = "natural" | "quiet" | "story";
+type ChatMessage = { speaker: "traveler" | "lemme"; text: string };
 type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type TravelerProfile = {
@@ -173,6 +175,10 @@ export default function Home() {
   const [satchelOpen, setSatchelOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [levelPickerOpen, setLevelPickerOpen] = useState(false);
+  const [conversationOpen, setConversationOpen] = useState(false);
+  const [conversationMode, setConversationMode] = useState<ConversationMode>("natural");
+  const [chatInput, setChatInput] = useState("");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
   const [eastFound, setEastFound] = useState<string[]>([]);
@@ -218,6 +224,11 @@ export default function Home() {
       } catch {}
     }
     setLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    const savedMode = localStorage.getItem("sylvan-conversation-mode");
+    if (savedMode === "natural" || savedMode === "quiet" || savedMode === "story") setConversationMode(savedMode);
   }, []);
 
   useEffect(() => {
@@ -327,7 +338,12 @@ export default function Home() {
       setEncounter("relicPiece");
       return;
     }
-    if (id === "lemme") setEncounter("lemme");
+    if (id === "lemme") {
+      if (conversationMode === "quiet") return;
+      if (conversationMode === "story" && metLemme) return;
+      setConversationOpen(false);
+      setEncounter("lemme");
+    }
     else if (id === "gate") setEncounter("gate");
     else if (id === "stormAnchor" && area === "storm") setEncounter("stormAnchor");
     else if (id === "riverPattern" && area === "shallows") setEncounter("riverPattern");
@@ -374,6 +390,47 @@ export default function Home() {
       setFound((current) => [...current, id]);
       setEncounter(id);
     }
+  };
+
+  const beginLemmeConversation = () => {
+    setConversationOpen(true);
+    setChatMessages([{
+      speaker: "lemme",
+      text: metLemme
+        ? "Welcome back, dear traveler. What has the path caused you to wonder?"
+        : "Welcome, dear traveler. The path must also teach you. What would you like to understand before you continue?",
+    }]);
+  };
+
+  const lemmeResponse = (question: string) => {
+    const normalized = question.toLowerCase();
+    if (normalized.includes("ag") || normalized.includes("silver")) {
+      if (chapterEight.includes("agRevealed") || chapterEight.includes("staffBound")) return "You have reached the truth of it: Ag is the ancient name for silver. It binds the crystals of Day and Night to the oak without asking any part to surrender what it is.";
+      if (agCount >= 12) return "The stones are beginning to answer one another. The old markings call them Ag, and they seem meant to bind separate things. Carry them until Pondora reveals what the rivers remember.";
+      if (agCount > 0) return "You have found something the old writings call Ag. Do not hurry to name its purpose. Keep it safely in your satchel and notice when it grows warm.";
+      return "Ag is an ancient word whose full meaning does not belong to this moment yet. When a pale mineral finds you, keep it. A good question may arrive before its answer.";
+    }
+    if (normalized.includes("staff")) return "The Staff of Dreams does not command the future. It remembers what has been and reveals paths that might become. First, the three travelers must learn to carry more than power.";
+    if (normalized.includes("remy")) return "Remy carries a bright mountain spark. Curiosity is her gift, and learning when to pause will make that gift kinder.";
+    if (normalized.includes("ma yan") || normalized.includes("protector")) return "Ma Yan believes protection means standing first before danger. His deeper lesson is that safety begins by listening.";
+    if (normalized.includes("sef") || normalized.includes("scholar")) return "Sef hears patterns others miss. Knowledge becomes wisdom when he turns those patterns into a bridge others can cross.";
+    if (normalized.includes("old one") || normalized.includes("creator")) return "The Old Ones prepared paths, tokens, and questions before entering their rest. We honor them best by learning—not by demanding every answer at once.";
+    if (normalized.includes("what should") || normalized.includes("next") || normalized.includes("journey")) return metLemme
+      ? "Follow what your current path asks of you. Roots, water, and fire each remember differently, and your journal will help you hear them."
+      : "Begin by gathering the three farewell teachings placed around the Great Circle. Listen for roots, water, and fire.";
+    return "That is a worthy question. I cannot name every answer for you, but I can offer this: notice what changes when you carry the question forward. Some truths in Sylvan are revealed by living beside them.";
+  };
+
+  const askLemme = (question: string) => {
+    const clean = question.trim().slice(0, 240);
+    if (!clean) return;
+    setChatMessages((current) => [...current, { speaker: "traveler", text: clean }, { speaker: "lemme", text: lemmeResponse(clean) }]);
+    setChatInput("");
+  };
+
+  const setConversationPreference = (mode: ConversationMode) => {
+    setConversationMode(mode);
+    localStorage.setItem("sylvan-conversation-mode", mode);
   };
 
   const trade = () => {
@@ -527,6 +584,7 @@ export default function Home() {
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
                 <button onClick={() => setProfileOpen(true)}>Traveler</button>
+                <button onClick={() => { setConversationOpen(false); setEncounter("lemme"); }}>Talk</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
               <aside className="quest-card">
@@ -641,26 +699,51 @@ export default function Home() {
 
         {encounter === "lemme" && (
           <div className="modal-layer">
-            <article className="character-dialog">
-              <div className="portrait lemme-portrait" />
-              <div className="dialogue-copy">
-                <p className="kicker">Elder Lemme · The Great Mother</p>
-                {travelerIdentity}
-                <h2>The path must also teach you.</h2>
-                {!metLemme ? (
-                  <>
-                    <p>“The Staff of Dreams is still a mystery, dear one. Before the three depart, gather the teachings their families have placed around this circle.”</p>
-                    <p>“Do not search for power. Listen for what each traveler must learn to carry.”</p>
-                    <button className="primary" onClick={() => { setMetLemme(true); setEncounter(null); }}>I will listen <span>→</span></button>
-                  </>
-                ) : (
-                  <>
-                    <p>“Roots, water, and fire each remember differently. When all three are understood, the eastern path will hear you.”</p>
-                    <button className="primary" onClick={() => setEncounter(null)}>Return to the circle</button>
-                  </>
-                )}
-              </div>
-            </article>
+            {!conversationOpen ? (
+              <article className="conversation-invite">
+                <div className="invite-portrait lemme-portrait" />
+                <div>
+                  <p className="kicker">A natural encounter</p>
+                  <h2>Lemme notices you near the Great Tree.</h2>
+                  <p>She smiles as if she has heard a question forming before you have spoken it.</p>
+                  <div className="invite-actions">
+                    <button className="primary" onClick={beginLemmeConversation}>Talk with Lemme <span>→</span></button>
+                    <button className="text-button" onClick={() => setEncounter(null)}>Not right now</button>
+                  </div>
+                  <label className="conversation-preference">Conversation invitations
+                    <select value={conversationMode} onChange={(event) => setConversationPreference(event.target.value as ConversationMode)}>
+                      <option value="natural">Natural encounters</option>
+                      <option value="quiet">Quiet journey</option>
+                      <option value="story">Story conversations only</option>
+                    </select>
+                  </label>
+                </div>
+              </article>
+            ) : (
+              <article className="living-conversation">
+                <header>
+                  <div className="speaker-card lemme-card"><div className="lemme-portrait" /><span>Lemme<small>The Great Mother</small></span></div>
+                  <div className="conversation-mark">✧</div>
+                  <div className="speaker-card traveler-card"><div style={{background:traveler?.outfit ?? "#704b83"}}>{traveler?.fantasyName?.[0]?.toUpperCase() ?? "✧"}</div><span>{traveler?.fantasyName || "Cosmic Traveler"}<small>{traveler?.designation}</small></span></div>
+                </header>
+                <section className="chat-history" aria-live="polite">
+                  {chatMessages.map((message, index) => <p key={index} className={message.speaker}><b>{message.speaker === "lemme" ? "Lemme" : traveler?.fantasyName || "Traveler"}</b>{message.text}</p>)}
+                </section>
+                <div className="suggested-questions">
+                  <span>Suggested questions</span>
+                  {["What is Ag?", "What is the Staff of Dreams?", "What should I do next?"].map((question) => <button key={question} onClick={() => askLemme(question)}>{question}</button>)}
+                </div>
+                <form className="chat-entry" onSubmit={(event) => { event.preventDefault(); askLemme(chatInput); }}>
+                  <input aria-label="Ask Lemme a question" maxLength={240} value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Lemme something…" />
+                  <button type="submit">Ask</button>
+                </form>
+                <footer>
+                  {!metLemme && <button className="primary" onClick={() => { setMetLemme(true); setEncounter(null); setConversationOpen(false); }}>Accept Lemme’s guidance</button>}
+                  <button className="text-button" onClick={() => { setEncounter(null); setConversationOpen(false); }}>Continue traveling</button>
+                  <small>Conversation text stays on this device and is not collected.</small>
+                </footer>
+              </article>
+            )}
           </div>
         )}
 
