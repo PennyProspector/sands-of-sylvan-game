@@ -2,20 +2,15 @@
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ThreeWorld } from "./ThreeWorld";
+import { AG_GOAL, areaNames, areas, itemCatalog, libraryIssues, type AreaId } from "@/lib/sylvan";
+
+if (libraryIssues.length) {
+  throw new Error(`Sylvan Story Library is inconsistent: ${libraryIssues.join(" ")}`);
+}
 
 type Scene = "title" | "creator" | "creation" | "world";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "mosslightShelter" | "greatReturn";
+type Area = AreaId;
 type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
-
-type InventoryItem = {
-  id: string;
-  name: string;
-  kind: "keepsake" | "provision" | "map" | "quest";
-  icon: string;
-  description: string;
-  rarity?: "Common" | "Uncommon" | "Rare";
-  laterUse?: string;
-};
 
 type TravelerProfile = {
   designation: string;
@@ -71,6 +66,7 @@ function buildPortraitBrief(profile: TravelerProfile) {
     `Peaceful premium painterly Sylvan storybook portrait; no weapon, no villain cues, no text.`;
 }
 
+/* Library-backed in lib/sylvan/items.ts.
 const itemCatalog: Record<string, InventoryItem> = {
   satchel: { id: "satchel", name: "Traveler's Satchel", kind: "quest", icon: "◒", description: "A sturdy side satchel with room for discoveries and provisions." },
   riverBead: { id: "riverBead", name: "Polished River Bead", kind: "keepsake", icon: "●", description: "A blue-green bead shaped smooth by the waters of Sylvan. Useful for friendly trade." },
@@ -90,6 +86,7 @@ const itemCatalog: Record<string, InventoryItem> = {
 };
 
 const AG_GOAL = 100;
+*/
 
 function inferUnlocked(save: { area?: Area | "eastRoad"; metLemme?: boolean; found?: string[]; traded?: boolean; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeResolved?: boolean }) {
   const unlocked: Area[] = ["meeting"];
@@ -426,6 +423,7 @@ export default function Home() {
     setEncounter(null); setRiddleResult("idle"); setScene("creation");
   };
 
+  /* Library-backed in lib/sylvan/areas.ts.
   const areaNames: Record<Area, string> = {
     meeting: "The Great Meeting Place", storm: "The Broken Sky", shallows: "The Churning Shallows",
     finder: "The Edge of the Great Dunes", bridge: "The Obsidian Crossing",
@@ -436,6 +434,7 @@ export default function Home() {
     vesperGate: "The Vesper Sky Gate", horizonDunes: "The Horizon Dunes",
     pondoraBend: "Pondora · The River's Bend", mosslightShelter: "The Mosslight Shelter", greatReturn: "The Great Circle Return",
   };
+  */
 
   const hasProgress = metLemme || found.length > 0 || area !== "meeting";
 
@@ -522,7 +521,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal" style={{background: traveler?.outfit ?? "#563f68"}}>{traveler?.fantasyName?.[0]?.toUpperCase() ?? "✧"}</div>
-                <div><span>Book I · {area === "meeting" ? "Chapter 7" : ["storm","shallows","finder","bridge"].includes(area) ? "Chapter 8" : ["torrenMeadow","northMeadow","southStones","yarHut","hiddenRiver","highHills"].includes(area) ? "Chapter 9" : area === "greatOak" ? "Chapter 10" : area === "razorBank" ? "Chapters 11–12" : area === "razorCrossing" ? "Chapter 13" : ["vesperGate","horizonDunes"].includes(area) ? "Chapter 14" : area === "pondoraBend" ? "Chapter 15" : area === "mosslightShelter" ? "Chapter 16" : "Chapters 17–18"}</span><strong>{areaNames[area]}</strong></div>
+                <div><span>Book I · {areas[area].chapterLabel}</span><strong>{areaNames[area]}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
