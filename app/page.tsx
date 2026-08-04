@@ -25,12 +25,51 @@ type TravelerProfile = {
   hair: string;
   outfit: string;
   wings: string;
+  physicalDescription: string;
+  characterNature: string;
+  naturalRole: string;
+  mattersMost: string;
+  styleNotes: string;
+  futureStories: boolean;
+  visualFingerprint: string;
+  portraitBrief: string;
+  codexCreatedAt: string;
 };
 
 const blankTraveler: TravelerProfile = {
   designation: "", fantasyName: "", presentation: "female",
   skin: "#d8a982", hair: "#493126", outfit: "#704b83", wings: "#b9e3df",
+  physicalDescription: "", characterNature: "", naturalRole: "",
+  mattersMost: "", styleNotes: "", futureStories: false,
+  visualFingerprint: "", portraitBrief: "", codexCreatedAt: "",
 };
+
+function characterFingerprint(profile: TravelerProfile) {
+  const source = [
+    profile.designation, profile.fantasyName, profile.presentation,
+    profile.physicalDescription, profile.characterNature, profile.naturalRole,
+    profile.mattersMost, profile.styleNotes, profile.skin, profile.hair,
+    profile.outfit, profile.wings,
+  ].join("|").toLowerCase();
+  let hash = 2166136261;
+  for (let index = 0; index < source.length; index += 1) {
+    hash ^= source.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `SYL-${(hash >>> 0).toString(16).toUpperCase().padStart(8, "0")}-${profile.designation.replace(/\D/g, "").slice(-4).padStart(4, "0")}`;
+}
+
+function buildPortraitBrief(profile: TravelerProfile) {
+  const name = profile.fantasyName.trim() || profile.designation;
+  return `${name} is a ${profile.physicalDescription.trim() || "distinctly humanoid fairy traveler"}. ` +
+    `Their nature is ${profile.characterNature.trim() || "still being revealed through the journey"}. ` +
+    `Their natural place in Sylvan is ${profile.naturalRole.trim() || "an explorer whose role is still unfolding"}. ` +
+    `What matters most is ${profile.mattersMost.trim() || "the path ahead and those they meet"}. ` +
+    `${profile.styleNotes.trim() ? `Their clothing and personal details: ${profile.styleNotes.trim()}. ` : ""}` +
+    `They have a fully humanoid face and anatomy, expressive hands, two legs, and four elegant elongated fairy wings. ` +
+    `Palette: skin ${profile.skin}, hair ${profile.hair}, clothing ${profile.outfit}, wings ${profile.wings}. ` +
+    `Peaceful premium painterly Sylvan storybook portrait; no weapon, no villain cues, no text.`;
+}
 
 const itemCatalog: Record<string, InventoryItem> = {
   satchel: { id: "satchel", name: "Traveler's Satchel", kind: "quest", icon: "◒", description: "A sturdy side satchel with room for discoveries and provisions." },
@@ -167,8 +206,9 @@ export default function Home() {
         setFindCounts(save.findCounts ?? {});
         setRelicPieces(save.relicPieces ?? []);
         setUnlockedAreas(save.unlockedAreas?.length ? save.unlockedAreas : inferUnlocked(save));
-        setTraveler(save.traveler ?? null);
-        if (save.traveler) setTravelerDraft(save.traveler);
+        const restoredTraveler = save.traveler ? { ...blankTraveler, ...save.traveler } : null;
+        setTraveler(restoredTraveler);
+        if (restoredTraveler) setTravelerDraft(restoredTraveler);
         setQualityScores(save.qualityScores ?? {});
       } catch {}
     }
@@ -360,7 +400,23 @@ export default function Home() {
 
   const finishTraveler = () => {
     const safeName = travelerDraft.fantasyName.trim().slice(0, 22);
-    setTraveler({ ...travelerDraft, fantasyName: safeName });
+    const prepared = { ...travelerDraft, fantasyName: safeName };
+    const completed: TravelerProfile = {
+      ...prepared,
+      visualFingerprint: characterFingerprint(prepared),
+      portraitBrief: buildPortraitBrief(prepared),
+      codexCreatedAt: prepared.codexCreatedAt || new Date().toISOString(),
+    };
+    setTraveler(completed);
+    let codex: TravelerProfile[] = [];
+    try {
+      const rawCodex = localStorage.getItem("sylvan-character-codex-v1");
+      codex = rawCodex ? JSON.parse(rawCodex) as TravelerProfile[] : [];
+    } catch {}
+    localStorage.setItem("sylvan-character-codex-v1", JSON.stringify([
+      ...codex.filter((entry) => entry.designation !== completed.designation),
+      completed,
+    ]));
     setScene(hasProgress ? "world" : "creation");
   };
 
@@ -470,16 +526,37 @@ export default function Home() {
               <div className="creator-fields">
                 <p className="kicker">Welcome to the land of Sylvan</p>
                 <h2>{travelerDraft.designation}</h2>
-                <p>Create a fictional fairy traveler. Do not enter a legal name or personal information.</p>
+                <p>Create a fictional fairy traveler through words alone. Do not enter a legal name or personal information.</p>
                 <label>Presentation <span className="choice-row"><button className={travelerDraft.presentation==="female"?"selected":""} onClick={()=>setTravelerDraft({...travelerDraft,presentation:"female"})}>Female</button><button className={travelerDraft.presentation==="male"?"selected":""} onClick={()=>setTravelerDraft({...travelerDraft,presentation:"male"})}>Male</button></span></label>
                 <label>Fictional Sylvan name <input maxLength={22} placeholder="Optional fantasy name" value={travelerDraft.fantasyName} onChange={(event)=>setTravelerDraft({...travelerDraft,fantasyName:event.target.value.replace(/[0-9@]/g,"")})} /></label>
+                <div className="character-seed">
+                  <p className="kicker">Your Character Seed</p>
+                  <label>What do you look like?
+                    <textarea maxLength={240} placeholder="Example: Tall, husky, curly dark hair, warm eyes…" value={travelerDraft.physicalDescription} onChange={event=>setTravelerDraft({...travelerDraft,physicalDescription:event.target.value})} />
+                  </label>
+                  <label>What kind of character would you be?
+                    <textarea maxLength={280} placeholder="Example: Kind, gentle, protector, joker, family-oriented, old soul…" value={travelerDraft.characterNature} onChange={event=>setTravelerDraft({...travelerDraft,characterNature:event.target.value})} />
+                  </label>
+                  <div className="seed-pair">
+                    <label>Your natural role in Sylvan
+                      <input maxLength={100} placeholder="Protector, teacher, pathfinder…" value={travelerDraft.naturalRole} onChange={event=>setTravelerDraft({...travelerDraft,naturalRole:event.target.value})} />
+                    </label>
+                    <label>What matters most to you?
+                      <input maxLength={120} placeholder="Family, knowledge, belonging…" value={travelerDraft.mattersMost} onChange={event=>setTravelerDraft({...travelerDraft,mattersMost:event.target.value})} />
+                    </label>
+                  </div>
+                  <label>Clothing, keepsakes, and personal style
+                    <textarea maxLength={220} placeholder="A weathered vest, family token, berry-purple scarf…" value={travelerDraft.styleNotes} onChange={event=>setTravelerDraft({...travelerDraft,styleNotes:event.target.value})} />
+                  </label>
+                  <label className="story-consent"><input type="checkbox" checked={travelerDraft.futureStories} onChange={event=>setTravelerDraft({...travelerDraft,futureStories:event.target.checked})} /><span><b>Let this fictional character be considered for future Sylvan stories</b><small>This choice is saved only on this device for now. It never includes your real identity.</small></span></label>
+                </div>
                 <div className="color-fields">
                   <label>Skin <input type="color" value={travelerDraft.skin} onChange={e=>setTravelerDraft({...travelerDraft,skin:e.target.value})} /></label>
                   <label>Hair <input type="color" value={travelerDraft.hair} onChange={e=>setTravelerDraft({...travelerDraft,hair:e.target.value})} /></label>
                   <label>Clothing <input type="color" value={travelerDraft.outfit} onChange={e=>setTravelerDraft({...travelerDraft,outfit:e.target.value})} /></label>
                   <label>Wings <input type="color" value={travelerDraft.wings} onChange={e=>setTravelerDraft({...travelerDraft,wings:e.target.value})} /></label>
                 </div>
-                <button className="primary" onClick={finishTraveler}>Enter as {travelerDraft.fantasyName.trim() || travelerDraft.designation} <span>→</span></button>
+                <button className="primary" onClick={finishTraveler}>Seal Character in the Codex <span>→</span></button>
               </div>
             </article>
           </section>
@@ -940,9 +1017,18 @@ export default function Home() {
               <button className="close" onClick={() => setProfileOpen(false)} aria-label="Close traveler profile">×</button>
               <p className="kicker">{traveler.designation}</p>
               <h2>{traveler.fantasyName || "Unnamed Cosmic Traveler"}</h2>
-              <p>Your identity and decisions are stored only with this saved journey.</p>
+              <p>Your Character Seed keeps this traveler visually and emotionally consistent across the game and future Sylvan artwork.</p>
+              <div className="codex-seal"><span>Visual fingerprint</span><strong>{traveler.visualFingerprint || characterFingerprint(traveler)}</strong><small>A reserved combination of identity, silhouette, wings, palette, values, and story details.</small></div>
+              <div className="codex-record">
+                <section><span>Appearance</span><p>{traveler.physicalDescription || "Not yet described."}</p></section>
+                <section><span>Character nature</span><p>{traveler.characterNature || "Still emerging through the journey."}</p></section>
+                <section><span>Natural role</span><p>{traveler.naturalRole || "Not yet known."}</p></section>
+                <section><span>What matters most</span><p>{traveler.mattersMost || "Not yet recorded."}</p></section>
+                <section><span>Story consideration</span><p>{traveler.futureStories ? "This fictional character may be considered for future Sylvan stories." : "Private to this saved journey."}</p></section>
+              </div>
+              <details className="portrait-brief"><summary>Portrait continuity brief</summary><p>{traveler.portraitBrief || buildPortraitBrief(traveler)}</p></details>
               <div className="quality-grid">{Object.entries(qualityScores).length ? Object.entries(qualityScores).sort((a,b)=>b[1]-a[1]).map(([quality,score])=><span key={quality}><b>{quality}</b><small>{score} decisions</small></span>) : <p>Qualities will emerge through your decisions.</p>}</div>
-              <button className="primary" onClick={() => { setProfileOpen(false); openTravelerCreator(); }}>Adjust appearance</button>
+              <button className="primary" onClick={() => { setProfileOpen(false); openTravelerCreator(); }}>Edit Character Seed</button>
             </article>
           </div>
         )}
