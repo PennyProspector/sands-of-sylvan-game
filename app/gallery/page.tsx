@@ -28,7 +28,7 @@ export default function GalleryPage() {
 
       <section className="gallery-grid" aria-label="Sands of Sylvan artwork">
         {artwork.map((item, index) => (
-          <article className={`art-card${item.wide ? " art-card-wide" : ""}`} key={item.src}>
+          <article id={`art-${index + 1}`} className={`art-card${item.wide ? " art-card-wide" : ""}`} key={item.src}>
             <a className="image-frame" href={item.src} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} full size`}>
               <img src={item.src} alt={item.title} loading={index < 2 ? "eager" : "lazy"} />
             </a>
@@ -36,7 +36,14 @@ export default function GalleryPage() {
               <span>{item.group}</span>
               <h2>{item.title}</h2>
               <p>{item.note}</p>
-              <a href={item.src} target="_blank" rel="noreferrer">Open full size ↗</a>
+              <div className="art-actions">
+                <a href={item.src} target="_blank" rel="noreferrer">Open full size ↗</a>
+                <nav aria-label={`Navigate from ${item.title}`}>
+                  {index > 0 && <a className="arrow-button" href={`#art-${index}`} aria-label="Previous image">←</a>}
+                  <strong>{index + 1} / {artwork.length}</strong>
+                  {index < artwork.length - 1 && <a className="arrow-button" href={`#art-${index + 2}`} aria-label="Next image">→</a>}
+                </nav>
+              </div>
             </div>
           </article>
         ))}
