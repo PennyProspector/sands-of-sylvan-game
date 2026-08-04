@@ -8,6 +8,7 @@ const artwork = [
   { title: "Elder Lemme", group: "Character portrait", src: "/elder-lemme-dialogue.png", note: "The Great Mother of nurture and life." },
   { title: "Elder Eb Need", group: "Character portrait", src: "/elders/eb-need-dialogue-v1.png", note: "Keeper of history, earth, and ancient ways." },
   { title: "Elder Nimy", group: "Character portrait", src: "/elders/nimy-dialogue-v1.png", note: "Keeper of lore and the bridge between ages." },
+  { title: "The Three Old Ones", group: "Creator reference", src: "/old-ones/three-old-ones-reference-v1.jpg", note: "The Elder of Stone, Elder of Life, and Elder of Stars—the first creators of Sylvan.", wide: true },
   { title: "Krak", group: "Regional guide", src: "/krak-dialogue.png", note: "A guide encountered along the desert path." },
   { title: "The Moon-Stag", group: "Creature portrait", src: "/creatures/moon-stag-v1.png", note: "A guide of silent paths and patient understanding." },
   { title: "The Staff of Dreams", group: "Relic portrait", src: "/relics/staff-of-dreams-complete-v1.png", note: "The completed first relic—hidden in play until it is earned." },
