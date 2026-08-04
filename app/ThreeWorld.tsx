@@ -5,11 +5,11 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "staffAwakening" | "oldOnesVision" | "loomVision";
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "greatReturn";
 type TravelerLook = { presentation: "male" | "female"; skin: string; hair: string; outfit: string; wings: string };
 
-const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15 };
+const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15, vesperGate: 16, horizonDunes: 17, pondoraBend: 18, greatReturn: 19 };
 
 function makeCollectibles(area: Area) {
   const key = areaKey[area];
@@ -28,6 +28,7 @@ function makeCollectibles(area: Area) {
     meeting: [-34, 0, 27], storm: [32, 0, 35], shallows: [-40, 0, 31], finder: [39, 0, -29],
     bridge: [-37, 0, 32], torrenMeadow: [42, 0, 30], northMeadow: [39, 0, -29], southStones: [-37, 0, 32], yarHut: [38, 0, 30],
     hiddenRiver: [-41,0,30], highHills: [40,0,-30], oakPath: [-39,0,31], greatOak: [40,0,30], razorBank: [-40,0,-30], razorCrossing: [39,0,-30],
+    vesperGate: [-40,0,30], horizonDunes: [40,0,-30], pondoraBend: [-39,0,31], greatReturn: [40,0,30],
   };
   points.push({ id: `relic-${area}`, position: relicPositions[area], label: "Relic memory" });
   return points;
@@ -71,6 +72,22 @@ const storyRegions: Record<Exclude<Area, "meeting" | "northMeadow" | "southStone
   greatOak: [{ id: "cosmicWhisper", position: [30, 0, -23], label: "The Great Elder Oak" }],
   razorBank: [{ id: "teamFailure", position: [34, 0, -27], label: "The immovable Grave-Stones" }],
   razorCrossing: [{ id: "threefoldPlan", position: [35, 0, -28], label: "The final Grave-Stone" }],
+  vesperGate: [{ id: "vesperLeader", position: [30, 0, -24], label: "Vesper Sky-Weaver" }],
+  horizonDunes: [
+    { id: "dayTrial", position: [-34, 0, -25], label: "Crystal of Day" },
+    { id: "nightTrial", position: [34, 0, -25], label: "Crystal of Night" },
+    { id: "crystalJoining", position: [0, 0, 30], label: "Ma Yan's anchor" },
+  ],
+  pondoraBend: [
+    { id: "elara", position: [-30, 0, -24], label: "Elara of Pondora" },
+    { id: "pondoraHarmony", position: [3, 0, 7], label: "The reflecting pool" },
+    { id: "agReveal", position: [35, 0, -27], label: "Silver beneath the current" },
+  ],
+  greatReturn: [
+    { id: "staffAwakening", position: [0, 0, -8], label: "The Great Circle" },
+    { id: "oldOnesVision", position: [-30, 0, 23], label: "A path among the stars" },
+    { id: "loomVision", position: [32, 0, 25], label: "The turning vision" },
+  ],
 };
 
 const northSpots = [{ id: "northOutcome", position: [-38, 0, -34], label: "The grass gathers here" }] as const;
@@ -229,6 +246,9 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
+    if (area === "horizonDunes") return id === "dayTrial" ? !chapterEight.includes("dayCrystal") : id === "nightTrial" ? chapterEight.includes("dayCrystal") && !chapterEight.includes("nightCrystal") : chapterEight.includes("dayCrystal") && chapterEight.includes("nightCrystal");
+    if (area === "pondoraBend") return id === "elara" ? !chapterEight.includes("metElara") : id === "pondoraHarmony" ? chapterEight.includes("metElara") && !chapterEight.includes("pondoraHarmony") : chapterEight.includes("pondoraHarmony");
+    if (area === "greatReturn") return id === "staffAwakening" ? !chapterEight.includes("staffAwakened") : id === "oldOnesVision" ? chapterEight.includes("staffAwakened") && !chapterEight.includes("oldOnesVision") : chapterEight.includes("oldOnesVision");
     if (area !== "meeting" && area !== "finder" && area !== "northMeadow" && area !== "southStones") return true;
     if (area === "northMeadow") return id === "northOutcome";
     if (area === "southStones") return id === "southOutcome";
@@ -308,6 +328,29 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
         <mesh rotation={[-Math.PI/2,0,.12]} position={[8,.09,-9]}><planeGeometry args={[20,140]} /><meshStandardMaterial color="#284f61" metalness={.3} roughness={.2} /></mesh>
         {[-8,8,24].map((x,index)=><mesh key={x} position={[x,2,-22-index*3]} rotation={[0,.25+index*.2,Math.PI/2]} castShadow><cylinderGeometry args={[1.7,2.1,8,8]} /><meshStandardMaterial color="#56565a" roughness={.9} /></mesh>)}
         {area === "razorCrossing" && <mesh position={[12,.8,-24]} rotation={[0,.12,0]}><boxGeometry args={[8,1.6,38]} /><meshStandardMaterial color="#4e4d52" roughness={.82} /></mesh>}
+      </>}
+      {(area === "vesperGate" || area === "horizonDunes") && <>
+        <Sparkles count={320} scale={[120,24,96]} size={1.6} speed={.7} color={area === "vesperGate" ? "#d6c1ff" : "#fff2ce"} />
+        {Array.from({length:20},(_,index)=><mesh key={index} position={[((index*29)%108)-54,.7,((index*37)%88)-44]} rotation={[0,index*.31,0]}><coneGeometry args={[4+(index%3),1.5+(index%2),9]} /><meshStandardMaterial color={index%2?"#8b6c91":"#b08b62"} emissive={index%2?"#3d1f58":"#4d3720"} emissiveIntensity={.35} roughness={1} /></mesh>)}
+        {area === "vesperGate" && <group position={[30,0,-24]}><mesh position={[0,4,0]} rotation={[Math.PI/2,0,0]}><torusGeometry args={[3.4,.28,12,40]} /><meshStandardMaterial color="#c9a9ff" emissive="#7544c7" emissiveIntensity={2.5} /></mesh><pointLight position={[0,5,0]} color="#a06cff" intensity={60} distance={25} /></group>}
+        {area === "horizonDunes" && <>
+          <mesh position={[-34,3,-25]} rotation={[0,0,.08]}><octahedronGeometry args={[2.1]} /><meshStandardMaterial color="#fffbe8" emissive="#fff0a8" emissiveIntensity={3} /></mesh>
+          <mesh position={[34,3,-25]} rotation={[0,0,-.08]}><octahedronGeometry args={[2.1]} /><meshStandardMaterial color="#6b3d91" emissive="#7d42ba" emissiveIntensity={3} /></mesh>
+          <pointLight position={[-34,4,-25]} intensity={85} distance={28} color="#fff2c1" /><pointLight position={[34,4,-25]} intensity={70} distance={28} color="#9f5ee2" />
+        </>}
+      </>}
+      {area === "pondoraBend" && <>
+        <mesh rotation={[-Math.PI/2,0,-.55]} position={[4,.1,-3]}><planeGeometry args={[15,142]} /><meshStandardMaterial color="#277f91" metalness={.18} roughness={.2} /></mesh>
+        {Array.from({length:18},(_,index)=><group key={index} position={[((index*31)%108)-54,0,((index*47)%88)-44]}><Tree x={0} z={0} scale={.75+(index%4)*.12} /></group>)}
+        <mesh position={[3,.15,7]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[8,48]} /><meshStandardMaterial color="#73c4c5" metalness={.35} roughness={.12} /></mesh>
+        {Array.from({length:16},(_,index)=><mesh key={index} position={[29+(index%4)*2,.25,-31+Math.floor(index/4)*2]}><dodecahedronGeometry args={[.25]} /><meshStandardMaterial color="#dce4e7" emissive="#b7d2dc" emissiveIntensity={1.5} metalness={.8} /></mesh>)}
+      </>}
+      {area === "greatReturn" && <>
+        <group position={[0,0,-8]} scale={2.7}><CrystalTree /></group>
+        <mesh rotation={[-Math.PI/2,0,0]} position={[0,.06,-8]}><ringGeometry args={[8,11,48]} /><meshStandardMaterial color="#756c61" roughness={1} /></mesh>
+        <Sparkles count={420} scale={[118,28,94]} size={1.7} speed={.55} color="#d9bdff" />
+        <pointLight position={[0,14,-8]} intensity={120} distance={42} color="#c5a0ff" />
+        <group position={[32,1,25]}>{Array.from({length:9},(_,index)=><mesh key={index} position={[(index%3)*1.2,Math.floor(index/3)*1.1,0]} rotation={[0,0,index*.2]}><torusGeometry args={[.7,.12,8,20]} /><meshStandardMaterial color="#9d7446" emissive="#6b3fa0" emissiveIntensity={.8} metalness={.7} /></mesh>)}</group>
       </>}
       {area === "northMeadow" && <>
         {Array.from({length:60},(_,index)=><mesh key={index} position={[((index*17)%108)-54,.32,((index*29)%88)-44]} rotation={[0,index*.7,0]}><coneGeometry args={[.12,.65,5]} /><meshStandardMaterial color={index%2?"#b9b764":"#d0c878"} emissive="#6c6b33" emissiveIntensity={.22} /></mesh>)}
