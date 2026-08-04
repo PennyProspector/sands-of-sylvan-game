@@ -16,6 +16,6 @@ test("renders the Sands of Sylvan game shell", async () => {
   const html = await response.text();
   assert.match(html, /Sands/);
   assert.match(html, /The Staff of Dreams/);
-  assert.match(html, /Begin the Journey/);
+  assert.match(html, /Create Your Cosmic Traveler/);
   assert.doesNotMatch(html, /codex-preview|Your site is taking shape/i);
 });

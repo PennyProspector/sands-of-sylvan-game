@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
-type Scene = "title" | "creation" | "world";
+type Scene = "title" | "creator" | "creation" | "world";
 type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing";
 type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
@@ -15,6 +15,21 @@ type InventoryItem = {
   description: string;
   rarity?: "Common" | "Uncommon" | "Rare";
   laterUse?: string;
+};
+
+type TravelerProfile = {
+  designation: string;
+  fantasyName: string;
+  presentation: "male" | "female";
+  skin: string;
+  hair: string;
+  outfit: string;
+  wings: string;
+};
+
+const blankTraveler: TravelerProfile = {
+  designation: "", fantasyName: "", presentation: "female",
+  skin: "#d8a982", hair: "#493126", outfit: "#704b83", wings: "#b9e3df",
 };
 
 const itemCatalog: Record<string, InventoryItem> = {
@@ -112,6 +127,7 @@ export default function Home() {
   const [encounter, setEncounter] = useState<Encounter>(null);
   const [journalOpen, setJournalOpen] = useState(false);
   const [satchelOpen, setSatchelOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [levelPickerOpen, setLevelPickerOpen] = useState(false);
   const [sound, setSound] = useState(true);
   const [riddleResult, setRiddleResult] = useState<"idle" | "wrong" | "right">("idle");
@@ -126,13 +142,16 @@ export default function Home() {
   const [relicPieces, setRelicPieces] = useState<string[]>([]);
   const [lastFind, setLastFind] = useState<string>("windSeed");
   const [unlockedAreas, setUnlockedAreas] = useState<Area[]>(["meeting"]);
+  const [traveler, setTraveler] = useState<TravelerProfile | null>(null);
+  const [travelerDraft, setTravelerDraft] = useState<TravelerProfile>(blankTraveler);
+  const [qualityScores, setQualityScores] = useState<Record<string, number>>({});
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[] };
+        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[]; traveler?: TravelerProfile; qualityScores?: Record<string, number> };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
@@ -148,6 +167,9 @@ export default function Home() {
         setFindCounts(save.findCounts ?? {});
         setRelicPieces(save.relicPieces ?? []);
         setUnlockedAreas(save.unlockedAreas?.length ? save.unlockedAreas : inferUnlocked(save));
+        setTraveler(save.traveler ?? null);
+        if (save.traveler) setTravelerDraft(save.traveler);
+        setQualityScores(save.qualityScores ?? {});
       } catch {}
     }
     setLoaded(true);
@@ -155,8 +177,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas }));
-  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, relicPieces, traded, routeChoice, routeOutcome, routeResolved, unlockedAreas]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas, traveler, qualityScores }));
+  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, qualityScores, relicPieces, traded, routeChoice, routeOutcome, routeResolved, traveler, unlockedAreas]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
@@ -280,6 +302,7 @@ export default function Home() {
 
   const answer = (choice: string) => {
     const right = choice === "memory";
+    recordQuality(right ? "Wisdom" : "Persistence");
     setRiddleResult(right ? "right" : "wrong");
   };
 
@@ -306,6 +329,7 @@ export default function Home() {
   };
 
   const chooseRoute = (choice: "north" | "south") => {
+    recordQuality(choice === "north" ? "Curiosity" : "Caution");
     setRouteChoice(choice);
     setRouteOutcome(choice === "north" ? (Math.random() < .55 ? "discovery" : "detour") : "steady");
     setEncounter(null);
@@ -329,12 +353,32 @@ export default function Home() {
 
   const hasProgress = metLemme || found.length > 0 || area !== "meeting";
 
+  const openTravelerCreator = () => {
+    setTravelerDraft(traveler ?? { ...blankTraveler, designation: `Cosmic Traveler ${String(Math.floor(100000 + Math.random() * 900000)).padStart(6, "0")}` });
+    setScene("creator");
+  };
+
+  const finishTraveler = () => {
+    const safeName = travelerDraft.fantasyName.trim().slice(0, 22);
+    setTraveler({ ...travelerDraft, fantasyName: safeName });
+    setScene(hasProgress ? "world" : "creation");
+  };
+
+  const beginOrContinue = () => traveler ? setScene(hasProgress ? "world" : "creation") : openTravelerCreator();
+
+  const recordQuality = (quality: string) => setQualityScores((current) => ({ ...current, [quality]: (current[quality] ?? 0) + 1 }));
+
   const startAtUnlockedArea = (selected: Area) => {
     if (!unlockedAreas.includes(selected)) return;
     setArea(selected);
     setLevelPickerOpen(false);
     setScene("world");
   };
+
+  const travelerIdentity = traveler && <div className="traveler-side">
+    <span style={{background:traveler.outfit}}>{traveler.fantasyName?.[0]?.toUpperCase() ?? "✧"}</span>
+    <div><small>{traveler.designation}</small><b>{traveler.fantasyName || "Unnamed Traveler"}</b></div>
+  </div>;
 
   return (
     <main className="game-shell">
@@ -352,6 +396,7 @@ export default function Home() {
               hasTrinket={inventory.includes("riverBead")}
               traded={traded}
               questComplete={complete}
+              traveler={traveler ?? blankTraveler}
               objectiveId={objectiveId}
               onInteract={interact}
             />
@@ -359,12 +404,13 @@ export default function Home() {
           {scene === "world" && (
             <>
               <header className="hud">
-                <div className="avatar-seal">R</div>
+                <div className="avatar-seal" style={{background: traveler?.outfit ?? "#563f68"}}>{traveler?.fantasyName?.[0]?.toUpperCase() ?? "✧"}</div>
                 <div><span>Book I · {area === "meeting" ? "Chapter Seven" : ["storm","shallows","finder","bridge"].includes(area) ? "Chapter Eight" : ["torrenMeadow","northMeadow","southStones","yarHut","hiddenRiver","highHills"].includes(area) ? "Chapter Nine" : "Chapter Ten"}</span><strong>{areaNames[area]}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
+                <button onClick={() => setProfileOpen(true)}>Traveler</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
               <aside className="quest-card">
@@ -385,9 +431,9 @@ export default function Home() {
               <h1>Sands <small>of</small> Sylvan</h1>
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
-              {hasProgress && <button className="primary" onClick={() => setScene("world")}>Continue from {areaNames[area]} <span>→</span></button>}
+              {hasProgress && <button className="primary" onClick={beginOrContinue}>Continue from {areaNames[area]} <span>→</span></button>}
               {hasProgress && <button className="continue" onClick={() => setLevelPickerOpen(true)}>Choose an unlocked starting point</button>}
-              <button className={hasProgress ? "continue" : "primary"} onClick={revisitBeginning}>{hasProgress ? "Revisit from the beginning" : "Begin the Journey"} {!hasProgress && <span>→</span>}</button>
+              <button className={hasProgress ? "continue" : "primary"} onClick={hasProgress ? revisitBeginning : beginOrContinue}>{hasProgress ? "Revisit from the beginning" : "Create Your Cosmic Traveler"} {!hasProgress && <span>→</span>}</button>
               {hasProgress && <p className="save-note">Revisiting resets only your location in the story. Your satchel, Ag stones, useful finds, relic pieces, Staff component, and learned knowledge remain yours. You must still travel forward in order.</p>}
               <p className="gentle-note">No combat · Explore, learn, listen, remember</p>
             </div>
@@ -414,6 +460,31 @@ export default function Home() {
           </div>
         )}
 
+        {scene === "creator" && (
+          <section className="title-screen creator-screen">
+            <div className="opening-art" /><div className="cosmic-veil" />
+            <article className="creator-panel">
+              <div className="fairy-preview" style={{"--skin":travelerDraft.skin,"--hair":travelerDraft.hair,"--outfit":travelerDraft.outfit,"--wings":travelerDraft.wings} as CSSProperties}>
+                <i className="preview-wing left" /><i className="preview-wing right" /><i className="preview-body" /><i className="preview-head" /><i className="preview-arm left" /><i className="preview-arm right" /><i className="preview-leg left" /><i className="preview-leg right" />
+              </div>
+              <div className="creator-fields">
+                <p className="kicker">Welcome to the land of Sylvan</p>
+                <h2>{travelerDraft.designation}</h2>
+                <p>Create a fictional fairy traveler. Do not enter a legal name or personal information.</p>
+                <label>Presentation <span className="choice-row"><button className={travelerDraft.presentation==="female"?"selected":""} onClick={()=>setTravelerDraft({...travelerDraft,presentation:"female"})}>Female</button><button className={travelerDraft.presentation==="male"?"selected":""} onClick={()=>setTravelerDraft({...travelerDraft,presentation:"male"})}>Male</button></span></label>
+                <label>Fictional Sylvan name <input maxLength={22} placeholder="Optional fantasy name" value={travelerDraft.fantasyName} onChange={(event)=>setTravelerDraft({...travelerDraft,fantasyName:event.target.value.replace(/[0-9@]/g,"")})} /></label>
+                <div className="color-fields">
+                  <label>Skin <input type="color" value={travelerDraft.skin} onChange={e=>setTravelerDraft({...travelerDraft,skin:e.target.value})} /></label>
+                  <label>Hair <input type="color" value={travelerDraft.hair} onChange={e=>setTravelerDraft({...travelerDraft,hair:e.target.value})} /></label>
+                  <label>Clothing <input type="color" value={travelerDraft.outfit} onChange={e=>setTravelerDraft({...travelerDraft,outfit:e.target.value})} /></label>
+                  <label>Wings <input type="color" value={travelerDraft.wings} onChange={e=>setTravelerDraft({...travelerDraft,wings:e.target.value})} /></label>
+                </div>
+                <button className="primary" onClick={finishTraveler}>Enter as {travelerDraft.fantasyName.trim() || travelerDraft.designation} <span>→</span></button>
+              </div>
+            </article>
+          </section>
+        )}
+
         {scene === "creation" && (
           <section className="title-screen creation-screen">
             <div className="opening-art" /><div className="cosmic-veil" />
@@ -436,6 +507,7 @@ export default function Home() {
               <div className="portrait lemme-portrait" />
               <div className="dialogue-copy">
                 <p className="kicker">Elder Lemme · The Great Mother</p>
+                {travelerIdentity}
                 <h2>The path must also teach you.</h2>
                 {!metLemme ? (
                   <>
@@ -546,6 +618,7 @@ export default function Home() {
               <div className="portrait story-portrait ma-yan-portrait"><span>Ma Yan</span></div>
               <div className="dialogue-copy">
                 <p className="kicker">Ma Yan · Protector of the Great Woodlands</p>
+                {travelerIdentity}
                 <h2>Protection is not the same as force.</h2>
                 <p>“Stay behind me—but do not fight the sky. We bend, we anchor, and we move together.”</p>
                 <p>As Ma Yan plants his walking staff in the clay, he remembers Lemme’s gentle teaching: safety begins by listening to what the vulnerable need.</p>
@@ -561,6 +634,7 @@ export default function Home() {
               <div className="portrait story-portrait sef-portrait"><span>Sef Isles</span></div>
               <div className="dialogue-copy">
                 <p className="kicker">Sef Isles · Scholar of the Lake of Light</p>
+                {travelerIdentity}
                 <h2>Which rhythm makes a safe crossing?</h2>
                 <p className="riddle">“The currents fight one another, but every third wave turns toward the center boulder. When should we move?”</p>
                 <div className="answers">
@@ -581,6 +655,7 @@ export default function Home() {
               <div className="portrait story-portrait remy-portrait"><span>Remy</span></div>
               <div className="dialogue-copy">
                 <p className="kicker">Remy · Pathfinder of the Great Mountains</p>
+                {travelerIdentity}
                 <h2>{encounter === "constellation" ? "A Map Written Above" : "The Finder's Stone"}</h2>
                 <p>{encounter === "constellation"
                   ? "Sef recognizes constellations in the old parchment. Remy raises her mountain lantern until the river reflects a hidden route toward Torren."
@@ -618,6 +693,7 @@ export default function Home() {
               <div className="portrait krak-portrait" />
               <div className="dialogue-copy">
                 <p className="kicker">Krak · Desert Nomad of Torren</p>
+                {travelerIdentity}
                 <h2>Carry your questions farther than your answers.</h2>
                 <p>“Two paths cross beyond this ridge. I will name them, but I will not steal the choice from you.”</p>
                 <p>“One road bends north through singing grass. The other turns south among standing stones. What waits upon either road must remain unknown until your feet have chosen it.”</p>
@@ -655,6 +731,7 @@ export default function Home() {
               <div className="portrait story-portrait yar-portrait"><span>Yar</span></div>
               <div className="dialogue-copy">
                 <p className="kicker">Yar · Keeper of the Hidden River Path</p>
+                {travelerIdentity}
                 <h2>Warm food, shelter, and one old question</h2>
                 {riddleResult !== "right" ? <>
                   <p>“Eb sent you, did he? Eat first. A tired mind mistakes a warning for a wall. Then answer this, and I will show you the path to the Great Elder Oak.”</p>
@@ -853,6 +930,19 @@ export default function Home() {
                 </section>
               ))}
               <footer>Progress is saved automatically on this device.</footer>
+            </article>
+          </div>
+        )}
+
+        {profileOpen && traveler && (
+          <div className="modal-layer">
+            <article className="journal traveler-profile">
+              <button className="close" onClick={() => setProfileOpen(false)} aria-label="Close traveler profile">×</button>
+              <p className="kicker">{traveler.designation}</p>
+              <h2>{traveler.fantasyName || "Unnamed Cosmic Traveler"}</h2>
+              <p>Your identity and decisions are stored only with this saved journey.</p>
+              <div className="quality-grid">{Object.entries(qualityScores).length ? Object.entries(qualityScores).sort((a,b)=>b[1]-a[1]).map(([quality,score])=><span key={quality}><b>{quality}</b><small>{score} decisions</small></span>) : <p>Qualities will emerge through your decisions.</p>}</div>
+              <button className="primary" onClick={() => { setProfileOpen(false); openTravelerCreator(); }}>Adjust appearance</button>
             </article>
           </div>
         )}

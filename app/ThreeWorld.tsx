@@ -7,6 +7,7 @@ import * as THREE from "three";
 
 type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan";
 type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing";
+type TravelerLook = { presentation: "male" | "female"; skin: string; hair: string; outfit: string; wings: string };
 
 const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15 };
 
@@ -129,11 +130,24 @@ function Lemme() {
   );
 }
 
+function HumanoidFairy({ look, scale=1 }: { look: TravelerLook; scale?: number }) {
+  const feminine = look.presentation === "female";
+  return <group scale={scale}>
+    <mesh position={[0,1.02,0]} castShadow><capsuleGeometry args={[.23,.55,8,12]} /><meshStandardMaterial color={look.outfit} roughness={.7} /></mesh>
+    {feminine && <mesh position={[0,.72,0]} castShadow><coneGeometry args={[.42,.68,10]} /><meshStandardMaterial color={look.outfit} roughness={.75} /></mesh>}
+    {[-1,1].map(side=><group key={`leg-${side}`} position={[side*.16,.34,0]} rotation={[0,0,side*.04]}><mesh><capsuleGeometry args={[.09,.48,6,9]} /><meshStandardMaterial color="#493d35" /></mesh><mesh position={[0,-.34,.08]}><boxGeometry args={[.18,.12,.34]} /><meshStandardMaterial color="#342c28" /></mesh></group>)}
+    {[-1,1].map(side=><group key={`arm-${side}`} position={[side*.34,1.03,0]} rotation={[0,0,side*.18]}><mesh><capsuleGeometry args={[.075,.48,6,9]} /><meshStandardMaterial color={look.skin} /></mesh><mesh position={[0,-.32,0]}><sphereGeometry args={[.09,10,8]} /><meshStandardMaterial color={look.skin} /></mesh></group>)}
+    <mesh position={[0,1.63,0]} castShadow><sphereGeometry args={[.29,18,15]} /><meshStandardMaterial color={look.skin} roughness={.72} /></mesh>
+    <mesh position={[0,1.78,-.08]}><sphereGeometry args={[.3,16,12,0,Math.PI*2,0,Math.PI/2]} /><meshStandardMaterial color={look.hair} roughness={.9} /></mesh>
+    {[-1,1].map(side=><mesh key={`ear-${side}`} position={[side*.31,1.65,0]} rotation={[0,0,-side*Math.PI/2]}><coneGeometry args={[.09,.28,8]} /><meshStandardMaterial color={look.skin} /></mesh>)}
+    {[-1,1].map(side=><mesh key={`eye-${side}`} position={[side*.1,1.67,.27]}><sphereGeometry args={[.028,8,6]} /><meshBasicMaterial color="#252423" /></mesh>)}
+    {[-1,1].flatMap(side=>[0,1].map(level=><mesh key={`wing-${side}-${level}`} position={[side*(.38+level*.08),1.1-level*.24,-.2]} rotation={[0,-side*.45,side*(.72-level*.22)]} scale={[level?.62:.72,level?1.35:1.55,1]}><circleGeometry args={[level?.48:.68,24]} /><meshStandardMaterial color={look.wings} transparent opacity={.64} side={THREE.DoubleSide} emissive={look.wings} emissiveIntensity={.14} /></mesh>))}
+  </group>;
+}
+
 function Companion({ position, color, wing, name }: { position: [number, number, number]; color: string; wing: string; name: string }) {
   return <group position={position}>
-    <mesh position={[0,.68,0]} castShadow><capsuleGeometry args={[.25,.68,6,10]} /><meshStandardMaterial color={color} roughness={.72} /></mesh>
-    <mesh position={[0,1.37,0]} castShadow><sphereGeometry args={[.28,14,12]} /><meshStandardMaterial color="#e8c8aa" roughness={.76} /></mesh>
-    {[-1,1].map(side=><mesh key={side} position={[side*.33,.91,-.08]} rotation={[0,-side*.35,side*.52]}><circleGeometry args={[.58,18]} /><meshStandardMaterial color={wing} transparent opacity={.72} side={THREE.DoubleSide} /></mesh>)}
+    <HumanoidFairy look={{presentation:name==="Ma Yan"?"male":"female",skin:"#e8c8aa",hair:name==="Sef"?"#4d4b51":"#60402d",outfit:color,wings:wing}} scale={.92} />
     <Html position={[0,2,0]} center distanceFactor={16}><div className="world-label companion-name">{name}</div></Html>
   </group>;
 }
@@ -161,7 +175,7 @@ function InteractionMarker({ spot, found, available, completed }: { spot: { id: 
   );
 }
 
-function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [number, number] | null; onInteract: (id: string) => void; enabled: (id: string) => boolean; areaSpots: readonly { id: string; position: readonly [number, number, number]; label: string }[]; area: Area }) {
+function Hero({ target, onInteract, enabled, areaSpots, area, traveler }: { target: [number, number] | null; onInteract: (id: string) => void; enabled: (id: string) => boolean; areaSpots: readonly { id: string; position: readonly [number, number, number]; label: string }[]; area: Area; traveler: TravelerLook }) {
   const group = useRef<THREE.Group>(null);
   const destination = useRef(new THREE.Vector3(0, 0, 8));
   const keys = useRef<Record<string, boolean>>({});
@@ -204,17 +218,13 @@ function Hero({ target, onInteract, enabled, areaSpots, area }: { target: [numbe
 
   return (
     <group ref={group} position={[0, 0, 8]}>
-      <mesh position={[0, .73, 0]} castShadow><capsuleGeometry args={[.29, .75, 6, 10]} /><meshStandardMaterial color="#704b83" roughness={.65} /></mesh>
-      <mesh position={[0, 1.48, 0]} castShadow><sphereGeometry args={[.32, 16, 14]} /><meshStandardMaterial color="#edceb0" roughness={.74} /></mesh>
-      <mesh position={[0, 1.56, -.15]}><sphereGeometry args={[.33, 14, 12, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial color="#663c2c" /></mesh>
-      {[-1, 1].map((side) => <mesh key={side} position={[side * .36, .95, -.08]} rotation={[0, -side * .38, side * .5]}><circleGeometry args={[.64, 18]} /><meshStandardMaterial color="#c9e7e5" transparent opacity={.72} side={THREE.DoubleSide} /></mesh>)}
-      <mesh position={[.32, .55, .03]} rotation={[0, 0, -.2]}><boxGeometry args={[.12, .65, .13]} /><meshStandardMaterial color="#aa6a34" metalness={.4} roughness={.5} /></mesh>
+      <HumanoidFairy look={traveler} />
       <pointLight position={[0, 1, 0]} color="#ddc8ff" intensity={4} distance={3.5} />
     </group>
   );
 }
 
-function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract }: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void }) {
+function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract, traveler }: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
   const [target, setTarget] = useState<[number, number] | null>(null);
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
@@ -349,13 +359,13 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
         </group>
       ))}
       {target && <mesh position={[target[0], .08, target[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.23, .37, 28]} /><meshBasicMaterial color="#f2d782" transparent opacity={.85} /></mesh>}
-      <Hero key={area} target={target} onInteract={onInteract} enabled={enabled} areaSpots={areaSpots} area={area} />
+      <Hero key={area} target={target} onInteract={onInteract} enabled={enabled} areaSpots={areaSpots} area={area} traveler={traveler} />
       <ContactShadows position={[0, .06, 0]} opacity={.32} scale={area === "meeting" ? 100 : 124} blur={2.4} far={22} />
       <Environment preset="forest" environmentIntensity={.28} />
     </>
   );
 }
 
-export function ThreeWorld(props: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void }) {
+export function ThreeWorld(props: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [14, 17, 24], fov: 42, near: .1, far: 100 }}><World {...props} /></Canvas>;
 }
