@@ -5,11 +5,11 @@ import { ContactShadows, Environment, Html, Sparkles } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "staffAwakening" | "oldOnesVision" | "loomVision";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "greatReturn";
+type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom";
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "mosslightShelter" | "greatReturn";
 type TravelerLook = { presentation: "male" | "female"; skin: string; hair: string; outfit: string; wings: string };
 
-const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15, vesperGate: 16, horizonDunes: 17, pondoraBend: 18, greatReturn: 19 };
+const areaKey: Record<Area, number> = { meeting: 1, storm: 2, shallows: 3, finder: 4, bridge: 5, torrenMeadow: 6, northMeadow: 7, southStones: 8, yarHut: 9, hiddenRiver: 10, highHills: 11, oakPath: 12, greatOak: 13, razorBank: 14, razorCrossing: 15, vesperGate: 16, horizonDunes: 17, pondoraBend: 18, mosslightShelter: 19, greatReturn: 20 };
 
 function makeCollectibles(area: Area) {
   const key = areaKey[area];
@@ -28,7 +28,7 @@ function makeCollectibles(area: Area) {
     meeting: [-34, 0, 27], storm: [32, 0, 35], shallows: [-40, 0, 31], finder: [39, 0, -29],
     bridge: [-37, 0, 32], torrenMeadow: [42, 0, 30], northMeadow: [39, 0, -29], southStones: [-37, 0, 32], yarHut: [38, 0, 30],
     hiddenRiver: [-41,0,30], highHills: [40,0,-30], oakPath: [-39,0,31], greatOak: [40,0,30], razorBank: [-40,0,-30], razorCrossing: [39,0,-30],
-    vesperGate: [-40,0,30], horizonDunes: [40,0,-30], pondoraBend: [-39,0,31], greatReturn: [40,0,30],
+    vesperGate: [-40,0,30], horizonDunes: [40,0,-30], pondoraBend: [-39,0,31], mosslightShelter: [40,0,-30], greatReturn: [40,0,30],
   };
   points.push({ id: `relic-${area}`, position: relicPositions[area], label: "Relic memory" });
   return points;
@@ -83,10 +83,15 @@ const storyRegions: Record<Exclude<Area, "meeting" | "northMeadow" | "southStone
     { id: "pondoraHarmony", position: [3, 0, 7], label: "The reflecting pool" },
     { id: "agReveal", position: [35, 0, -27], label: "Silver beneath the current" },
   ],
+  mosslightShelter: [
+    { id: "talla", position: [-28, 0, -22], label: "Talla of Mosslight" },
+    { id: "lanternSeeds", position: [34, 0, -27], label: "The Echoing Hollow" },
+  ],
   greatReturn: [
     { id: "staffAwakening", position: [0, 0, -8], label: "The Great Circle" },
     { id: "oldOnesVision", position: [-30, 0, 23], label: "A path among the stars" },
-    { id: "loomVision", position: [32, 0, 25], label: "The turning vision" },
+    { id: "eldersReflection", position: [28, 0, -20], label: "The three Elders" },
+    { id: "epilogueLoom", position: [32, 0, 25], label: "An ancient binding" },
   ],
 };
 
@@ -248,7 +253,8 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
     if (area === "horizonDunes") return id === "dayTrial" ? !chapterEight.includes("dayCrystal") : id === "nightTrial" ? chapterEight.includes("dayCrystal") && !chapterEight.includes("nightCrystal") : chapterEight.includes("dayCrystal") && chapterEight.includes("nightCrystal");
     if (area === "pondoraBend") return id === "elara" ? !chapterEight.includes("metElara") : id === "pondoraHarmony" ? chapterEight.includes("metElara") && !chapterEight.includes("pondoraHarmony") : chapterEight.includes("pondoraHarmony");
-    if (area === "greatReturn") return id === "staffAwakening" ? !chapterEight.includes("staffAwakened") : id === "oldOnesVision" ? chapterEight.includes("staffAwakened") && !chapterEight.includes("oldOnesVision") : chapterEight.includes("oldOnesVision");
+    if (area === "mosslightShelter") return id === "talla" ? !chapterEight.includes("metTalla") : chapterEight.includes("metTalla");
+    if (area === "greatReturn") return id === "staffAwakening" ? !chapterEight.includes("staffAwakened") : id === "oldOnesVision" ? chapterEight.includes("staffAwakened") && !chapterEight.includes("oldOnesVision") : id === "eldersReflection" ? chapterEight.includes("oldOnesVision") && !chapterEight.includes("eldersReflected") : chapterEight.includes("eldersReflected");
     if (area !== "meeting" && area !== "finder" && area !== "northMeadow" && area !== "southStones") return true;
     if (area === "northMeadow") return id === "northOutcome";
     if (area === "southStones") return id === "southOutcome";
@@ -344,6 +350,16 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
         {Array.from({length:18},(_,index)=><group key={index} position={[((index*31)%108)-54,0,((index*47)%88)-44]}><Tree x={0} z={0} scale={.75+(index%4)*.12} /></group>)}
         <mesh position={[3,.15,7]} rotation={[-Math.PI/2,0,0]}><circleGeometry args={[8,48]} /><meshStandardMaterial color="#73c4c5" metalness={.35} roughness={.12} /></mesh>
         {Array.from({length:16},(_,index)=><mesh key={index} position={[29+(index%4)*2,.25,-31+Math.floor(index/4)*2]}><dodecahedronGeometry args={[.25]} /><meshStandardMaterial color="#dce4e7" emissive="#b7d2dc" emissiveIntensity={1.5} metalness={.8} /></mesh>)}
+      </>}
+      {area === "mosslightShelter" && <>
+        {Array.from({length:30},(_,index)=><group key={index} position={[((index*31)%112)-56,0,((index*43)%90)-45]}><Tree x={0} z={0} scale={.72+(index%5)*.09} /></group>)}
+        <Sparkles count={260} scale={[118,12,92]} size={1.4} speed={.35} color="#c8ef9b" />
+        <group position={[-28,0,-22]}>
+          <mesh position={[0,1.2,0]}><cylinderGeometry args={[2.8,3.4,2.4,10]} /><meshStandardMaterial color="#5e7043" roughness={1} /></mesh>
+          <mesh position={[0,3.2,0]}><coneGeometry args={[3.8,2.3,10]} /><meshStandardMaterial color="#384c2e" roughness={1} /></mesh>
+          <pointLight position={[0,2.2,2]} intensity={35} distance={13} color="#b9f36d" />
+        </group>
+        <group position={[34,0,-27]}>{Array.from({length:9},(_,index)=><mesh key={index} position={[(index%3)*1.8-1.8,.8+Math.floor(index/3)*1.1,0]}><sphereGeometry args={[.22,12,8]} /><meshStandardMaterial color="#d9f3a5" emissive="#aee65f" emissiveIntensity={3} /></mesh>)}</group>
       </>}
       {area === "greatReturn" && <>
         <group position={[0,0,-8]} scale={2.7}><CrystalTree /></group>

@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 
 type Scene = "title" | "creator" | "creation" | "world";
-type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "greatReturn";
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "staffAwakening" | "oldOnesVision" | "loomVision" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
+type Area = "meeting" | "storm" | "shallows" | "finder" | "bridge" | "torrenMeadow" | "northMeadow" | "southStones" | "yarHut" | "hiddenRiver" | "highHills" | "oakPath" | "greatOak" | "razorBank" | "razorCrossing" | "vesperGate" | "horizonDunes" | "pondoraBend" | "mosslightShelter" | "greatReturn";
+type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type InventoryItem = {
   id: string;
@@ -111,7 +111,8 @@ function inferUnlocked(save: { area?: Area | "eastRoad"; metLemme?: boolean; fou
   if (progress.includes("threefoldCrossing")) add("vesperGate");
   if (progress.includes("vesperWelcome")) add("horizonDunes");
   if (progress.includes("crystalsJoined")) add("pondoraBend");
-  if (progress.includes("staffBound")) add("greatReturn");
+  if (progress.includes("staffBound")) add("mosslightShelter");
+  if (progress.includes("shelterComplete")) add("greatReturn");
   if (save.area && save.area !== "eastRoad") add(save.area);
   return unlocked;
 }
@@ -249,10 +250,12 @@ export default function Home() {
       if (!chapterEight.includes("pondoraHarmony")) return "Choose how all three travelers can balance the river together.";
       return "Learn the ancient identity of Ag and bind the Staff of Dreams.";
     }
+    if (area === "mosslightShelter") return chapterEight.includes("metTalla") ? "Recover the three lantern seeds by following true chords, shared shadows, and a guiding rope." : "Listen when a small village asks the bearers of a great relic to pause and help.";
     if (area === "greatReturn") {
       if (!chapterEight.includes("staffAwakened")) return "Return the completed Staff to the Great Circle and offer the breath of three.";
       if (!chapterEight.includes("oldOnesVision")) return "Look through the Staff at the potential path revealed by the Old Ones.";
-      return chapterEight.includes("bookOneComplete") ? "Book I is complete. Revisit any unlocked path while the Loom awaits." : "Witness the second relic without stepping beyond the unwritten story.";
+      if (!chapterEight.includes("eldersReflected")) return "Hear what Eb Need, Lemme, and Nimy saw in each traveler’s growth.";
+      return chapterEight.includes("bookOneComplete") ? "Book I is complete. Revisit any unlocked path while the next thread waits." : "Let Nimy study the unnamed three-thread sign.";
     }
     if (area === "storm") return "Find shelter in the broken storm and anchor the three without fighting the sky.";
     if (area === "shallows") return "Listen for the safe rhythm hidden inside the Churning Shallows.";
@@ -280,7 +283,8 @@ export default function Home() {
     if (area === "vesperGate") return "vesperLeader";
     if (area === "horizonDunes") return !chapterEight.includes("dayCrystal") ? "dayTrial" : !chapterEight.includes("nightCrystal") ? "nightTrial" : "crystalJoining";
     if (area === "pondoraBend") return !chapterEight.includes("metElara") ? "elara" : !chapterEight.includes("pondoraHarmony") ? "pondoraHarmony" : "agReveal";
-    if (area === "greatReturn") return !chapterEight.includes("staffAwakened") ? "staffAwakening" : !chapterEight.includes("oldOnesVision") ? "oldOnesVision" : "loomVision";
+    if (area === "mosslightShelter") return !chapterEight.includes("metTalla") ? "talla" : "lanternSeeds";
+    if (area === "greatReturn") return !chapterEight.includes("staffAwakened") ? "staffAwakening" : !chapterEight.includes("oldOnesVision") ? "oldOnesVision" : !chapterEight.includes("eldersReflected") ? "eldersReflection" : "epilogueLoom";
     if (area === "storm") return "stormAnchor";
     if (area === "shallows") return "riverPattern";
     if (area === "finder") return chapterEight.includes("constellation") ? "finderStone" : "constellation";
@@ -355,9 +359,12 @@ export default function Home() {
     else if (id === "elara" && area === "pondoraBend") setEncounter("elara");
     else if (id === "pondoraHarmony" && area === "pondoraBend") setEncounter("pondoraHarmony");
     else if (id === "agReveal" && area === "pondoraBend") setEncounter("agReveal");
+    else if (id === "talla" && area === "mosslightShelter") setEncounter("talla");
+    else if (id === "lanternSeeds" && area === "mosslightShelter") setEncounter("lanternSeeds");
     else if (id === "staffAwakening" && area === "greatReturn") setEncounter("staffAwakening");
     else if (id === "oldOnesVision" && area === "greatReturn") setEncounter("oldOnesVision");
-    else if (id === "loomVision" && area === "greatReturn") setEncounter("loomVision");
+    else if (id === "eldersReflection" && area === "greatReturn") setEncounter("eldersReflection");
+    else if (id === "epilogueLoom" && area === "greatReturn") setEncounter("epilogueLoom");
     else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
       setInventory((current) => [...current, "satchel"]);
       setEncounter("satchel");
@@ -427,7 +434,7 @@ export default function Home() {
     hiddenRiver: "The Hidden River Bends", highHills: "The High Hills", oakPath: "The Path of the Old Ones",
     greatOak: "The Great Elder Oak", razorBank: "The Razor-Gash River", razorCrossing: "The Three-Fold Crossing",
     vesperGate: "The Vesper Sky Gate", horizonDunes: "The Horizon Dunes",
-    pondoraBend: "Pondora · The River's Bend", greatReturn: "The Great Circle Return",
+    pondoraBend: "Pondora · The River's Bend", mosslightShelter: "The Mosslight Shelter", greatReturn: "The Great Circle Return",
   };
 
   const hasProgress = metLemme || found.length > 0 || area !== "meeting";
@@ -515,7 +522,7 @@ export default function Home() {
             <>
               <header className="hud">
                 <div className="avatar-seal" style={{background: traveler?.outfit ?? "#563f68"}}>{traveler?.fantasyName?.[0]?.toUpperCase() ?? "✧"}</div>
-                <div><span>Book I · {area === "meeting" ? "Chapter Seven" : ["storm","shallows","finder","bridge"].includes(area) ? "Chapter Eight" : ["torrenMeadow","northMeadow","southStones","yarHut","hiddenRiver","highHills"].includes(area) ? "Chapter Nine" : ["greatOak","razorBank","razorCrossing"].includes(area) ? "Chapter Ten" : area === "vesperGate" ? "Chapter Eleven" : area === "horizonDunes" ? "Day and Night" : area === "pondoraBend" ? "Chapter Twelve" : "Finale"}</span><strong>{areaNames[area]}</strong></div>
+                <div><span>Book I · {area === "meeting" ? "Chapter 7" : ["storm","shallows","finder","bridge"].includes(area) ? "Chapter 8" : ["torrenMeadow","northMeadow","southStones","yarHut","hiddenRiver","highHills"].includes(area) ? "Chapter 9" : area === "greatOak" ? "Chapter 10" : area === "razorBank" ? "Chapters 11–12" : area === "razorCrossing" ? "Chapter 13" : ["vesperGate","horizonDunes"].includes(area) ? "Chapter 14" : area === "pondoraBend" ? "Chapter 15" : area === "mosslightShelter" ? "Chapter 16" : "Chapters 17–18"}</span><strong>{areaNames[area]}</strong></div>
               </header>
               <nav className="hud-actions" aria-label="Game menu">
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
@@ -1052,7 +1059,32 @@ export default function Home() {
             <div className="ag-stone">Ag</div><p className="kicker">A question becomes knowledge</p><h2>Ag is the ancient name for silver.</h2>
             <p>Every pale stone carried since the beginning was part of this lesson. Silver does not overpower Day or Night—it binds both crystals to the living oak while allowing each to remain itself.</p>
             <p className="system-note">The river’s deep vein completes the needed measure: {Math.max(0, AG_GOAL-agCount)} stones join those already found.</p>
-            <button className="primary" onClick={() => { setAgCount(AG_GOAL); setInventory(c=>c.includes("staffComplete")?c:[...c.filter(x=>!["oakHandle","dayCrystal","nightCrystal"].includes(x)),"staffComplete"]); setRelicPieces(c=>c.includes("staff-of-dreams")?c:[...c,"staff-of-dreams"]); openArea("greatReturn","staffBound"); }}>Bind the Staff of Dreams <span>→</span></button>
+            <button className="primary" onClick={() => { setAgCount(AG_GOAL); setInventory(c=>c.includes("staffComplete")?c:[...c.filter(x=>!["oakHandle","dayCrystal","nightCrystal"].includes(x)),"staffComplete"]); setRelicPieces(c=>c.includes("staff-of-dreams")?c:[...c,"staff-of-dreams"]); openArea("mosslightShelter","staffBound"); }}>Carry the completed Staff home <span>→</span></button>
+          </article></div>
+        )}
+
+        {encounter === "talla" && (
+          <div className="modal-layer"><article className="discovery-dialog">
+            <p className="kicker">Chapter 16 · The Shelter of Three</p><h2>Talla of the Mosslight families</h2>
+            <p>The Staff’s great purpose could make a small request seem like a delay. Talla asks the three to recover lantern seeds lost among false lights and echoing bells.</p>
+            <blockquote>“A great task should never make a traveler too important to hear the hope of one small village.”</blockquote>
+            <button className="primary" onClick={() => { setChapterEight(c=>c.includes("metTalla")?c:[...c,"metTalla"]); setEncounter(null); }}>Make room for the village’s need</button>
+          </article></div>
+        )}
+
+        {encounter === "lanternSeeds" && (
+          <div className="modal-layer"><article className="riddle-dialog">
+            <p className="kicker">Three lights hidden among echoes</p><h2>How will the travelers identify the true lantern seeds?</h2>
+            <div className="answers">
+              <button onClick={() => setRiddleResult("wrong")}>Follow the brightest reflection and separate to search faster</button>
+              <button onClick={() => setRiddleResult("right")}>Dim the Day Stone, listen for three-note chords, and connect their waists with one guiding rope</button>
+              <button onClick={() => setRiddleResult("wrong")}>Tie themselves to the trees and wait for daylight</button>
+            </div>
+            {riddleResult === "wrong" && <p className="try-again">The false lights copy brightness and single notes. The answer must preserve their shared shadows and connection.</p>}
+            {riddleResult === "right" && <>
+              <p className="chapter-complete">The wing-lamps glow again. The three no longer feel like companions assigned to one task; they have learned to choose one another as family.</p>
+              <button className="primary" onClick={() => { setRiddleResult("idle"); openArea("greatReturn","shelterComplete"); }}>Continue toward the central mountains <span>→</span></button>
+            </>}
           </article></div>
         )}
 
@@ -1067,17 +1099,30 @@ export default function Home() {
 
         {encounter === "oldOnesVision" && (
           <div className="modal-layer"><article className="discovery-dialog">
-            <p className="kicker">The Vision Quest</p><h2>The highway to the stars appears.</h2>
-            <p>Three vast figures form within a cosmic memory. The Staff lights a possible road home to the Great Breath—but an icy distance crosses the path.</p>
-            <blockquote>“The Staff can show the way. To endure the space between worlds, you must find the anchor.”</blockquote>
+            <p className="kicker">Chapter 17 · The Vision Quest</p><h2>The Staff reveals possibility, not command.</h2>
+            <p>The Night Stone shows mistakes without accusation. The Day Stone then reveals two futures: quick light kept inside a sealed chamber, or slower light shared openly across every realm.</p>
+            <blockquote>“We choose the path that teaches all—even if it takes longer.”</blockquote>
+            <p>Beyond that choice, the Old Ones show only unnamed fragments: three luminous strands, a turning circle, heat entering water, and a seed opening inside stone. They instruct the travelers not to name what they do not yet understand.</p>
             <button className="primary" onClick={() => { setChapterEight(c=>c.includes("oldOnesVision")?c:[...c,"oldOnesVision"]); setEncounter(null); }}>Let the vision turn</button>
           </article></div>
         )}
 
-        {encounter === "loomVision" && (
+        {encounter === "eldersReflection" && (
           <div className="modal-layer"><article className="discovery-dialog">
-            <p className="kicker">Book I Epilogue · The Turning of the Loom</p><h2>The second relic waits below.</h2>
-            <p>Deep beneath Sylvan, where molten fire meets eternal ice, the heavy frame of the Loom of Elements begins to turn. It can weave the protective threads needed for the path among the stars.</p>
+            <p className="kicker">Chapter 18 · What the Elders Saw</p><h2>Three beginnings became three forms of wisdom.</h2>
+            <p><strong>Eb Need to Ma Yan:</strong> strength no longer asks whether it can stand alone, but how everyone can remain standing.</p>
+            <p><strong>Lemme to Remy:</strong> curiosity did not shrink when it learned to pause; it became kind enough to bring others along.</p>
+            <p><strong>Nimy to Sef:</strong> knowledge stopped being a wall around what he knew and became a bridge others could cross.</p>
+            <blockquote>“You returned as three who know how to become one without surrendering who they are.”</blockquote>
+            <button className="primary" onClick={() => { setChapterEight(c=>c.includes("eldersReflected")?c:[...c,"eldersReflected"]); setEncounter(null); }}>Place the Staff where all may learn</button>
+          </article></div>
+        )}
+
+        {encounter === "epilogueLoom" && (
+          <div className="modal-layer"><article className="discovery-dialog">
+            <p className="kicker">Book I Epilogue · The Next Thread</p><h2>Nimy finds the name only after the quest is complete.</h2>
+            <p>The Staff is placed openly within the Great Circle. Guides, craftspeople, children, and keepers may add what they know. Later, Nimy finds the three-thread symbol inside an ancient binding. Only then do the Elders read its name aloud:</p>
+            <blockquote>“The Loom of Elements.”</blockquote>
             <p className="system-note">Book II remains sealed until The Loom of Elements is finished and added to the living story.</p>
             {!chapterEight.includes("bookOneComplete") && <button className="primary" onClick={() => { setChapterEight(c=>[...c,"bookOneComplete"]); setEncounter(null); }}>Complete Book I</button>}
             {chapterEight.includes("bookOneComplete") && <button className="primary" onClick={() => setEncounter(null)}>Return to Sylvan</button>}
