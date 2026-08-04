@@ -424,6 +424,21 @@ export default function Home() {
 
   const recordQuality = (quality: string) => setQualityScores((current) => ({ ...current, [quality]: (current[quality] ?? 0) + 1 }));
 
+  const setStoryParticipation = (futureStories: boolean) => {
+    if (!traveler) return;
+    const updated = { ...traveler, futureStories };
+    setTraveler(updated);
+    setTravelerDraft(updated);
+    try {
+      const rawCodex = localStorage.getItem("sylvan-character-codex-v1");
+      const codex = rawCodex ? JSON.parse(rawCodex) as TravelerProfile[] : [];
+      localStorage.setItem("sylvan-character-codex-v1", JSON.stringify([
+        ...codex.filter((entry) => entry.designation !== updated.designation),
+        updated,
+      ]));
+    } catch {}
+  };
+
   const startAtUnlockedArea = (selected: Area) => {
     if (!unlockedAreas.includes(selected)) return;
     setArea(selected);
@@ -548,7 +563,7 @@ export default function Home() {
                   <label>Clothing, keepsakes, and personal style
                     <textarea maxLength={220} placeholder="A weathered vest, family token, berry-purple scarf…" value={travelerDraft.styleNotes} onChange={event=>setTravelerDraft({...travelerDraft,styleNotes:event.target.value})} />
                   </label>
-                  <label className="story-consent"><input type="checkbox" checked={travelerDraft.futureStories} onChange={event=>setTravelerDraft({...travelerDraft,futureStories:event.target.checked})} /><span><b>Let this fictional character be considered for future Sylvan stories</b><small>This choice is saved only on this device for now. It never includes your real identity.</small></span></label>
+                  <label className="story-consent"><input type="checkbox" checked={travelerDraft.futureStories} onChange={event=>setTravelerDraft({...travelerDraft,futureStories:event.target.checked})} /><span><b>Let this fictional character be considered for future Sylvan stories</b><small>You may opt in or out at any time. Only the fictional character portrait and character description may be recorded—never your real identity or personal information. Until the story-submission system opens, this choice remains saved only on this device.</small></span></label>
                 </div>
                 <div className="color-fields">
                   <label>Skin <input type="color" value={travelerDraft.skin} onChange={e=>setTravelerDraft({...travelerDraft,skin:e.target.value})} /></label>
@@ -1025,6 +1040,16 @@ export default function Home() {
                 <section><span>Natural role</span><p>{traveler.naturalRole || "Not yet known."}</p></section>
                 <section><span>What matters most</span><p>{traveler.mattersMost || "Not yet recorded."}</p></section>
                 <section><span>Story consideration</span><p>{traveler.futureStories ? "This fictional character may be considered for future Sylvan stories." : "Private to this saved journey."}</p></section>
+              </div>
+              <div className={`story-permission ${traveler.futureStories ? "opted-in" : "opted-out"}`}>
+                <p className="kicker">Future Book Permission</p>
+                <h3>{traveler.futureStories ? "Your character is opted in" : "Your character is opted out"}</h3>
+                <p>Only your fictional character portrait and the description in this Character Codex may be recorded and considered for a future Sands of Sylvan chapter or book. Your real name, personal identity, messages, and private information are not included.</p>
+                <p className="permission-note">You can change this choice at any time. Opting in does not guarantee that the character will appear in a book. Until anonymous story submission is activated, this setting remains only on this device.</p>
+                <div className="permission-actions">
+                  <button className={traveler.futureStories ? "selected" : ""} onClick={() => setStoryParticipation(true)}>Opt in</button>
+                  <button className={!traveler.futureStories ? "selected" : ""} onClick={() => setStoryParticipation(false)}>Opt out</button>
+                </div>
               </div>
               <details className="portrait-brief"><summary>Portrait continuity brief</summary><p>{traveler.portraitBrief || buildPortraitBrief(traveler)}</p></details>
               <div className="quality-grid">{Object.entries(qualityScores).length ? Object.entries(qualityScores).sort((a,b)=>b[1]-a[1]).map(([quality,score])=><span key={quality}><b>{quality}</b><small>{score} decisions</small></span>) : <p>Qualities will emerge through your decisions.</p>}</div>
