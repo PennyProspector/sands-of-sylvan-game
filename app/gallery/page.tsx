@@ -24,6 +24,7 @@ const artwork = [
   { title: "The Elder of Life", group: "Old One dialogue portrait", src: "/old-ones/elder-of-life-dialogue-v1.png", note: "Creator of forests and living things. Her wisdom is compassion." },
   { title: "The Elder of Stars", group: "Old One dialogue portrait", src: "/old-ones/elder-of-stars-dialogue-v1.png", note: "Creator of skies and cosmic paths. His wisdom is foresight." },
   { title: "The Staff of Dreams", group: "Relic portrait", src: "/relics/staff-of-dreams-complete-v1.png", note: "The completed first relic—hidden in play until it is earned." },
+  { title: "The Ag Stone", group: "Discovery artwork", src: "/relics/ag-stone-discovery-v1.png", note: "A mystery carried from early discovery to Pondora's revelation." },
   { title: "Sands of Sylvan", group: "Sharing artwork", src: "/og.png", note: "The image shown when the game link is shared.", wide: true },
 ];
 

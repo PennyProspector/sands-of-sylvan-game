@@ -1147,6 +1147,7 @@ export default function Home() {
 
         {encounter === "agReveal" && (
           <div className="modal-layer"><article className="discovery-dialog ag-discovery">
+            <img src="/relics/ag-stone-discovery-v1.png" alt="The luminous stone marked Ag" className="ag-stone-art" />
             <div className="ag-stone">Ag</div><p className="kicker">A question becomes knowledge</p><h2>Ag is the ancient name for silver.</h2>
             <p>Every pale stone carried since the beginning was part of this lesson. Silver does not overpower Day or Night—it binds both crystals to the living oak while allowing each to remain itself.</p>
             <p className="system-note">The river’s deep vein completes the needed measure: {Math.max(0, AG_GOAL-agCount)} stones join those already found.</p>
@@ -1223,6 +1224,7 @@ export default function Home() {
         {(encounter === "agLore" || encounter === "agQuestion") && (
           <div className="modal-layer">
             <article className="discovery-dialog ag-discovery">
+              <img src="/relics/ag-stone-discovery-v1.png" alt="A mysterious luminous stone marked Ag" className="ag-stone-art" />
               <div className="ag-stone">Ag</div>
               <p className="kicker">{encounter === "agLore" ? "An ancient mineral mark" : "The question deepens"}</p>
               <h2>{encounter === "agLore" ? "The First Stone of Ag" : "Why Do the Stones Answer One Another?"}</h2>
