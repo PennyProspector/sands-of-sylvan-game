@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { ThreeWorld } from "./ThreeWorld";
 import { AG_GOAL, areaNames, areas, itemCatalog, libraryIssues, type AreaId } from "@/lib/sylvan";
+import { createPortraitSeed, officialTravelerPortrait } from "@/lib/sylvan/portraits";
 
 if (libraryIssues.length) {
   throw new Error(`Sylvan Story Library is inconsistent: ${libraryIssues.join(" ")}`);
@@ -519,6 +520,9 @@ export default function Home() {
       ...codex.filter((entry) => entry.designation !== completed.designation),
       completed,
     ]));
+    const portraitSeed = createPortraitSeed(completed);
+    if (portraitSeed) localStorage.setItem("sylvan-portrait-seed-v1", JSON.stringify(portraitSeed));
+    else localStorage.removeItem("sylvan-portrait-seed-v1");
     setScene(hasProgress ? "world" : "creation");
   };
 
@@ -538,6 +542,9 @@ export default function Home() {
         ...codex.filter((entry) => entry.designation !== updated.designation),
         updated,
       ]));
+      const portraitSeed = createPortraitSeed(updated);
+      if (portraitSeed) localStorage.setItem("sylvan-portrait-seed-v1", JSON.stringify(portraitSeed));
+      else localStorage.removeItem("sylvan-portrait-seed-v1");
     } catch {}
   };
 
@@ -1319,7 +1326,19 @@ export default function Home() {
                 <section><span>Character nature</span><p>{traveler.characterNature || "Still emerging through the journey."}</p></section>
                 <section><span>Natural role</span><p>{traveler.naturalRole || "Not yet known."}</p></section>
                 <section><span>What matters most</span><p>{traveler.mattersMost || "Not yet recorded."}</p></section>
-                <section><span>Story consideration</span><p>{traveler.futureStories ? "This fictional character may be considered for future Sylvan stories." : "Private to this saved journey."}</p></section>
+                <section className="story-record"><span>Story consideration</span><p>{traveler.futureStories ? "This fictional character may be considered for future Sylvan stories." : "Private to this saved journey."}</p></section>
+              </div>
+              <div className={`portrait-forge ${officialTravelerPortrait(traveler.fantasyName) ? "portrait-ready" : ""}`}>
+                {officialTravelerPortrait(traveler.fantasyName) && <img src={officialTravelerPortrait(traveler.fantasyName)} alt={`${traveler.fantasyName} official Sylvan portrait`} />}
+                <div>
+                  <p className="kicker">Automatic Portrait Forge</p>
+                  <h3>{officialTravelerPortrait(traveler.fantasyName) ? "Official portrait preserved" : traveler.futureStories ? "Portrait seed ready" : "Portrait creation paused"}</h3>
+                  <p>{officialTravelerPortrait(traveler.fantasyName)
+                    ? `${traveler.fantasyName}'s portrait is linked to this unique visual fingerprint and will remain consistent in future scenes.`
+                    : traveler.futureStories
+                      ? "A privacy-safe portrait request has been prepared from this fictional description and visual fingerprint. No real name, messages, or personal identity are included."
+                      : "Opt in whenever you want the game to prepare this fictional character for a future official portrait."}</p>
+                </div>
               </div>
               <div className={`story-permission ${traveler.futureStories ? "opted-in" : "opted-out"}`}>
                 <p className="kicker">Future Book Permission</p>

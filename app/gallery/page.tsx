@@ -6,6 +6,7 @@ const artwork = [
   { title: "Ma Yan", group: "Character portrait", src: "/characters/ma-yan-dialogue-v1.png", note: "The protector who learns to listen first." },
   { title: "Sef Isles", group: "Character portrait", src: "/characters/sef-dialogue-v1.png", note: "The scholar who listens for patterns." },
   { title: "Huskberry", group: "Cosmic Traveler portrait", src: "/characters/huskberry-dialogue-v1.png", note: "Tall, kind, protective, playful, family-oriented, and an old soul." },
+  { title: "Pine Lilly", group: "Cosmic Traveler portrait", src: "/characters/pine-lilly-dialogue-v1.png", note: "A playful, brilliant teacher whose family is at the center of her path." },
   { title: "Elder Lemme", group: "Character portrait", src: "/elder-lemme-dialogue.png", note: "The Great Mother of nurture and life." },
   { title: "Elder Eb Need", group: "Character portrait", src: "/elders/eb-need-dialogue-v1.png", note: "Keeper of history, earth, and ancient ways." },
   { title: "Elder Nimy", group: "Character portrait", src: "/elders/nimy-dialogue-v1.png", note: "Keeper of lore and the bridge between ages." },

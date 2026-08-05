@@ -8,7 +8,7 @@ export const AREA_IDS = [
 export type AreaId = typeof AREA_IDS[number];
 export type CharacterId =
   | "remy" | "maYan" | "sef" | "ebNeed" | "lemme" | "nimy"
-  | "krak" | "yar" | "elara" | "talla" | "huskberry" | "moonStag";
+  | "krak" | "yar" | "elara" | "talla" | "huskberry" | "pineLilly" | "moonStag";
 export type RealmId =
   | "greatMeetingPlace" | "greatForest" | "lakeOfLight" | "greatMountains"
   | "greatDunes" | "torren" | "vesper" | "pondora";
