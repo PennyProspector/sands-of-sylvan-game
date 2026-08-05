@@ -610,7 +610,7 @@ export default function Home() {
               <button className={hasProgress ? "continue" : "primary"} onClick={hasProgress ? revisitBeginning : beginOrContinue}>{hasProgress ? "Revisit from the beginning" : "Create Your Cosmic Traveler"} {!hasProgress && <span>→</span>}</button>
               <a className="continue gallery-link" href="/gallery">View the artwork of Sylvan</a>
               {hasProgress && <p className="save-note">Revisiting resets only your location in the story. Your satchel, Ag stones, useful finds, relic pieces, Staff component, and learned knowledge remain yours. You must still travel forward in order.</p>}
-              <p className="gentle-note">No combat · Explore, learn, listen, remember</p>
+              <p className="gentle-note">Explore · Learn · Listen · Remember</p>
             </div>
           </section>
         )}
