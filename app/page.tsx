@@ -250,6 +250,7 @@ export default function Home() {
     if (area === "razorCrossing") return "Combine strength, knowledge, and craft to bridge the Razor-Gash River.";
     if (area === "vesperGate") return "Meet the Vesper sky-weaver and learn why Day and Night must both be carried.";
     if (area === "horizonDunes") {
+      if (!chapterEight.includes("dayCrystal") && !chapterEight.includes("nightCrystal")) return "Choose either horizon: Remy's Crystal of Day or Sef's Crystal of Night. Both paths must eventually be understood.";
       if (!chapterEight.includes("dayCrystal")) return "Help Remy face the revealing light of the Crystal of Day.";
       if (!chapterEight.includes("nightCrystal")) return "Help Sef listen within the silence of the Crystal of Night.";
       return "Bring Day and Night to Ma Yan at the anchor between the dunes.";

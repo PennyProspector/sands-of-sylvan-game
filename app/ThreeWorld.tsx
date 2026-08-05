@@ -252,7 +252,11 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
-    if (area === "horizonDunes") return id === "dayTrial" ? !chapterEight.includes("dayCrystal") : id === "nightTrial" ? chapterEight.includes("dayCrystal") && !chapterEight.includes("nightCrystal") : chapterEight.includes("dayCrystal") && chapterEight.includes("nightCrystal");
+    if (area === "horizonDunes") {
+      if (id === "dayTrial") return !chapterEight.includes("dayCrystal");
+      if (id === "nightTrial") return !chapterEight.includes("nightCrystal");
+      return chapterEight.includes("dayCrystal") && chapterEight.includes("nightCrystal");
+    }
     if (area === "pondoraBend") return id === "elara" ? !chapterEight.includes("metElara") : id === "pondoraHarmony" ? chapterEight.includes("metElara") && !chapterEight.includes("pondoraHarmony") : chapterEight.includes("pondoraHarmony");
     if (area === "mosslightShelter") return id === "talla" ? !chapterEight.includes("metTalla") : chapterEight.includes("metTalla");
     if (area === "greatReturn") return id === "staffAwakening" ? !chapterEight.includes("staffAwakened") : id === "oldOnesVision" ? chapterEight.includes("staffAwakened") && !chapterEight.includes("oldOnesVision") : id === "eldersReflection" ? chapterEight.includes("oldOnesVision") && !chapterEight.includes("eldersReflected") : chapterEight.includes("eldersReflected");
