@@ -46,6 +46,7 @@ h1 small { color:var(--gold); font-size:.3em; font-style:italic; vertical-align:
 .control-hint { position:absolute; right:22px; bottom:22px; z-index:10; display:flex; align-items:center; gap:7px; padding:9px 11px; color:#c8cbc1; background:rgba(7,20,19,.74); font:9px Arial,sans-serif; backdrop-filter:blur(7px); }
 kbd { padding:3px 5px; border:1px solid rgba(225,210,170,.45); color:#eadfc6; background:#152724; border-radius:2px; }
 .world-label { white-space:nowrap; padding:6px 9px; border:1px solid rgba(233,216,164,.45); border-radius:2px; color:#f5ead1; background:rgba(8,24,22,.79); box-shadow:0 7px 19px rgba(0,0,0,.28); text-transform:uppercase; letter-spacing:.13em; font:8px Arial,sans-serif; pointer-events:none; }
+.storybook:has(.modal-layer) .world-label { display:none; }
 .world-label.muted { opacity:.48; }
 .modal-layer { position:absolute; inset:8px; z-index:30; display:grid; place-items:center; padding:24px; background:rgba(3,11,12,.68); backdrop-filter:blur(5px); }
 .character-dialog { width:min(900px,100%); height:min(610px,92%); display:grid; grid-template-columns:minmax(300px,44%) 1fr; overflow:hidden; color:var(--ink); background:#e9e0ca; border:1px solid #a98b4d; box-shadow:0 28px 85px #000; }
