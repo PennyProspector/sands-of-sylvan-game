@@ -602,7 +602,7 @@ export default function Home() {
             <div className="cosmic-veil" />
             <div className="cover-copy">
               <p className="kicker">A storybook exploration</p>
-              <h1>Sands <small>of</small> Sylvan</h1>
+              <h1>Sands Sylvan</h1>
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
               {hasProgress && <button className="primary" onClick={beginOrContinue}>Continue from {areaNames[area]} <span>→</span></button>}

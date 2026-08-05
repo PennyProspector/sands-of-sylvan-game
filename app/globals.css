@@ -30,13 +30,6 @@ h1 small { color:var(--gold); font-size:.3em; font-style:italic; vertical-align:
   -webkit-text-fill-color:transparent;
   filter:drop-shadow(0 4px 2px #020407) drop-shadow(0 0 18px rgba(178,116,255,.62)) drop-shadow(0 0 42px rgba(80,126,255,.32));
 }
-.cover-copy h1 small {
-  display:inline-block;
-  color:#d9c5ff;
-  -webkit-text-fill-color:#d9c5ff;
-  transform:rotate(8deg) translateY(-.12em);
-  text-shadow:0 0 16px rgba(169,122,255,.8);
-}
 .subtitle { margin:18px 0 0; color:#dfc77e; font-size:clamp(21px,2.5vw,32px); font-style:italic; letter-spacing:.08em; }
 .prologue { max-width:480px; margin:30px auto 24px; color:#d5d0c2; font-size:16px; line-height:1.65; }
 .primary { min-width:210px; padding:13px 20px; border:1px solid #b69a52; color:#f4ead2; background:rgba(19,38,36,.88); text-transform:uppercase; letter-spacing:.16em; font:10px Arial,sans-serif; cursor:pointer; transition:.2s ease; }
