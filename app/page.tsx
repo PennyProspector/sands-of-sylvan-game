@@ -205,6 +205,7 @@ export default function Home() {
   const [satchelOpen, setSatchelOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [levelPickerOpen, setLevelPickerOpen] = useState(false);
+  const [companionPickerOpen, setCompanionPickerOpen] = useState(false);
   const [conversationOpen, setConversationOpen] = useState(false);
   const [conversationMode, setConversationMode] = useState<ConversationMode>("natural");
   const [companionReply, setCompanionReply] = useState("");
@@ -639,7 +640,7 @@ export default function Home() {
                   setConversationOpen(false);
                   setCompanionReply("");
                   if (area === "meeting") setEncounter("lemme");
-                  else { setCompanionHasTask(true); setEncounter(taskGuideFor(objectiveId)); }
+                  else setCompanionPickerOpen(true);
                 }}>Talk</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
@@ -686,6 +687,33 @@ export default function Home() {
                     <small>{unlocked === area ? "Current saved location" : "Unlocked"}</small>
                   </button>
                 ))}
+              </div>
+            </article>
+          </div>
+        )}
+
+        {companionPickerOpen && (
+          <div className="modal-layer">
+            <article className="journal companion-picker">
+              <button className="close" onClick={() => setCompanionPickerOpen(false)} aria-label="Close companion chooser">×</button>
+              <p className="kicker">Traveling companions</p>
+              <h2>Who would you like to speak with?</h2>
+              <p>Each companion sees the path differently. The character carrying the current request is marked below.</p>
+              <div className="companion-picker-grid">
+                {(["companionMaYan", "companionSef", "companionRemy"] as const).map((companionId) => {
+                  const companion = companionVoices[companionId];
+                  const hasCurrentTask = companionId === taskGuideFor(objectiveId);
+                  return <button key={companionId} onClick={() => {
+                    setCompanionReply("");
+                    setCompanionHasTask(hasCurrentTask);
+                    setEncounter(companionId);
+                    setCompanionPickerOpen(false);
+                  }}>
+                    <span className={`companion-picker-portrait ${companion.portrait}`} />
+                    <strong>{companion.name}</strong>
+                    <small>{hasCurrentTask ? "Has the current request" : companion.title}</small>
+                  </button>;
+                })}
               </div>
             </article>
           </div>
