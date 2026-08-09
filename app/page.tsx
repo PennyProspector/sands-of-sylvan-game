@@ -9,7 +9,7 @@ if (libraryIssues.length) {
   throw new Error(`Sylvan Story Library is inconsistent: ${libraryIssues.join(" ")}`);
 }
 
-type Scene = "title" | "creator" | "creation" | "world";
+type Scene = "title" | "creator" | "creation" | "prelude" | "world";
 type Area = AreaId;
 type ConversationMode = "natural" | "quiet" | "story";
 type ChatMessage = { speaker: "traveler" | "lemme"; text: string };
@@ -140,6 +140,87 @@ const creation = [
   },
 ];
 
+const firstPaths = [
+  {
+    chapter: "Chapter 1 · Remy's First Adventure",
+    title: "The Mountain Breathes in Three Pulses",
+    image: "/characters/remy-dialogue-v1.png",
+    voice: "Remy",
+    text: "A Fire Stone glows inside the mountain. The heat arrives in three uneven waves, and the cliff answers every movement around it.",
+    question: "What should Remy do before taking the stone?",
+    choices: [
+      { label: "Test the heat, light, and rhythm first", quality: "Curiosity", response: "Copper, sand, and glass reveal that the mountain is breathing around the stone. Curiosity becomes observation before it becomes action." },
+      { label: "Pry it free before the glow changes", quality: "Impulse", response: "The ledge breaks and the mountain's heat spreads. Remy escapes, but records the cost: a discovery changes everything around it." },
+    ],
+    lesson: "Curiosity becomes wisdom when it makes room for care.",
+  },
+  {
+    chapter: "Chapter 2 · The Weight of a Shield",
+    title: "The Moon-Stag Does Not Understand Intentions",
+    image: "/creatures/moon-stag-v1.png",
+    voice: "Ma Yan",
+    text: "A wounded Moon-Stag fawn is trapped in blackbriar. Its fear tightens the thorns, and a protector rushing toward it looks like another threat.",
+    question: "What does the frightened creature need first?",
+    choices: [
+      { label: "Distance, stillness, and a chance to feel safe", quality: "Compassion", response: "Ma Yan lowers himself, listens, and learns that protection begins with the needs of the vulnerable—not the urgency of the protector." },
+      { label: "Immediate strength to pull it free", quality: "Courage", response: "The fawn's lunar magic throws Ma Yan backward. Good intentions cannot make force feel safe to someone who is terrified." },
+    ],
+    lesson: "A true protector listens first.",
+  },
+  {
+    chapter: "Chapter 3 · The Scholar's Lesson",
+    title: "The Spaces Between the Notes",
+    image: "/characters/sef-dialogue-v1.png",
+    voice: "Sef Isles",
+    text: "Sef hears a broken frequency in the Hall's ancient arch. He can describe every calculation, but the novices need a bridge they can understand.",
+    question: "How should knowledge protect the courtyard?",
+    choices: [
+      { label: "Translate the pattern, then guide a gentle correction", quality: "Wisdom", response: "Sef balances the arch with a careful current of air and explains the lesson plainly: the gentlest breath can hold up a mountain." },
+      { label: "Recite every formula until everyone agrees", quality: "Knowledge", response: "The formulas are correct, but no one can cross them. Sef learns that knowledge becomes useful only when it can be shared." },
+    ],
+    lesson: "Knowledge becomes wisdom when others can cross the bridge it builds.",
+  },
+  {
+    chapter: "Chapter 4 · The Elders",
+    title: "Three Ways to Keep Wisdom Alive",
+    image: "/elders/eb-need-dialogue-v1.png",
+    voice: "Eb Need, Lemme, and Nimy",
+    text: "Eb remembers and hears the earth. Lemme nurtures life and carries compassion. Nimy translates old knowledge so the future can receive it.",
+    question: "Which Elder's gift can preserve Sylvan alone?",
+    choices: [
+      { label: "None—the three gifts must remain in conversation", quality: "Balance", response: "Memory without nurture hardens. Love without discernment can miss what hides. Knowledge without adaptation becomes a chain. Together, the Elders form a living bridge." },
+      { label: "History alone, because the past came first", quality: "Memory", response: "History is the foundation, but a foundation cannot teach, heal, and adapt by itself. Eb welcomes the correction rather than claiming the whole path." },
+    ],
+    lesson: "History, nurture, and translation keep wisdom alive together.",
+  },
+  {
+    chapter: "Chapter 5 · The Lore Beneath the Sand",
+    title: "The Relic Was Hidden as a Question",
+    image: "/relics/staff-of-dreams-complete-v1.png",
+    voice: "The ancient lore",
+    text: "Torren guards the first-oak body, Vesper keeps Day and Night, and Pondora protects the pale stones marked Ag. No single realm holds the whole relic.",
+    question: "What is Ag meant to do when the time is right?",
+    choices: [
+      { label: "Bind memory and possibility to the oak without erasing either", quality: "Connection", response: "The answer is carried forward, not fully named. Only later will Pondora reveal that Ag is the ancient name for silver." },
+      { label: "Replace the crystals with a stronger power", quality: "Power", response: "The relic rejects replacement. Its strength comes from distinct truths held together, not one force consuming the others." },
+    ],
+    lesson: "Power requires memory, possibility, strength, and binding.",
+  },
+  {
+    chapter: "Chapter 6 · The Whisper Calls",
+    title: "The Old Ones Choose to Rest",
+    image: "/old-ones/three-old-ones-reference-v1.jpg",
+    voice: "The Great Breath",
+    text: "The Old Ones leave tokens and paths before entering their rest. The Elders must prepare the young without simply handing them every answer.",
+    question: "How should ancient knowledge pass to the next generation?",
+    choices: [
+      { label: "Through guided trials that let the young discover meaning", quality: "Responsibility", response: "The Old Ones sleep. The Elders guide. Somewhere in Sylvan, three young lives begin moving toward one shared purpose." },
+      { label: "Give every answer now so no one can fail", quality: "Certainty", response: "An answer received without understanding cannot carry the weight of time. The Breath leaves paths, questions, and room for choice." },
+    ],
+    lesson: "The young must inherit knowledge rather than merely receive answers.",
+  },
+] as const;
+
 const lessons = {
   roots: {
     eyebrow: "Ma Yan's farewell",
@@ -196,6 +277,9 @@ export default function Home() {
   const [areaTransition, setAreaTransition] = useState(false);
   const [pendingArea, setPendingArea] = useState<Area | null>(null);
   const [intro, setIntro] = useState(0);
+  const [firstPathIndex, setFirstPathIndex] = useState(0);
+  const [firstPathChoice, setFirstPathChoice] = useState<number | null>(null);
+  const [firstPathsCompleted, setFirstPathsCompleted] = useState<string[]>([]);
   const [metLemme, setMetLemme] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const [inventory, setInventory] = useState<string[]>([]);
@@ -234,17 +318,17 @@ export default function Home() {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[]; traveler?: TravelerProfile; qualityScores?: Record<string, number> };
+        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[]; traveler?: TravelerProfile; qualityScores?: Record<string, number>; firstPathIndex?: number; firstPathsCompleted?: string[] };
         setMetLemme(Boolean(save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
         setTraded(Boolean(save.traded));
-        setArea(save.storyVersion === 2 ? (save.area as Area ?? "meeting") : save.area === "meeting" || !save.area ? "meeting" : "storm");
+        setArea((save.storyVersion ?? 0) >= 2 ? (save.area as Area ?? "meeting") : save.area === "meeting" || !save.area ? "meeting" : "storm");
         setEastFound(save.eastFound ?? []);
-        setChapterEight(save.storyVersion === 2 ? (save.chapterEight ?? []) : []);
-        setRouteChoice(save.storyVersion === 2 ? (save.routeChoice ?? null) : null);
-        setRouteOutcome(save.storyVersion === 2 ? (save.routeOutcome ?? null) : null);
-        setRouteResolved(save.storyVersion === 2 && Boolean(save.routeResolved));
+        setChapterEight((save.storyVersion ?? 0) >= 2 ? (save.chapterEight ?? []) : []);
+        setRouteChoice((save.storyVersion ?? 0) >= 2 ? (save.routeChoice ?? null) : null);
+        setRouteOutcome((save.storyVersion ?? 0) >= 2 ? (save.routeOutcome ?? null) : null);
+        setRouteResolved((save.storyVersion ?? 0) >= 2 && Boolean(save.routeResolved));
         setAgCount(save.agCount ?? 0);
         setCollectedFinds(save.collectedFinds ?? []);
         setFindCounts(save.findCounts ?? {});
@@ -254,6 +338,9 @@ export default function Home() {
         setTraveler(restoredTraveler);
         if (restoredTraveler) setTravelerDraft(restoredTraveler);
         setQualityScores(save.qualityScores ?? {});
+        const savedFirstPaths = save.firstPathsCompleted ?? [];
+        setFirstPathsCompleted(savedFirstPaths);
+        setFirstPathIndex(Math.min(save.firstPathIndex ?? savedFirstPaths.length, firstPaths.length - 1));
       } catch {}
     }
     setLoaded(true);
@@ -266,8 +353,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 2, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas, traveler, qualityScores }));
-  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, loaded, metLemme, found, inventory, qualityScores, relicPieces, traded, routeChoice, routeOutcome, routeResolved, traveler, unlockedAreas]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 3, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas, traveler, qualityScores, firstPathIndex, firstPathsCompleted }));
+  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, firstPathIndex, firstPathsCompleted, loaded, metLemme, found, inventory, qualityScores, relicPieces, traded, routeChoice, routeOutcome, routeResolved, traveler, unlockedAreas]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
@@ -518,6 +605,7 @@ export default function Home() {
 
   const revisitBeginning = () => {
     setArea("meeting"); setPendingArea(null); setAreaTransition(false); setIntro(0);
+    setFirstPathIndex(0); setFirstPathChoice(null);
     setEncounter(null); setRiddleResult("idle"); setScene("creation");
   };
 
@@ -534,7 +622,8 @@ export default function Home() {
   };
   */
 
-  const hasProgress = metLemme || found.length > 0 || area !== "meeting";
+  const hasWorldProgress = metLemme || found.length > 0 || area !== "meeting";
+  const hasProgress = firstPathsCompleted.length > 0 || hasWorldProgress;
 
   const openTravelerCreator = () => {
     setTravelerDraft(traveler ?? { ...blankTraveler, designation: `Cosmic Traveler ${String(Math.floor(100000 + Math.random() * 900000)).padStart(6, "0")}` });
@@ -563,12 +652,40 @@ export default function Home() {
     const portraitSeed = createPortraitSeed(completed);
     if (portraitSeed) localStorage.setItem("sylvan-portrait-seed-v1", JSON.stringify(portraitSeed));
     else localStorage.removeItem("sylvan-portrait-seed-v1");
-    setScene(hasProgress ? "world" : "creation");
+    setScene(hasWorldProgress ? "world" : firstPathsCompleted.length ? "prelude" : "creation");
   };
 
-  const beginOrContinue = () => traveler ? setScene(hasProgress ? "world" : "creation") : openTravelerCreator();
+  const beginOrContinue = () => traveler ? setScene(hasWorldProgress ? "world" : firstPathsCompleted.length ? "prelude" : "creation") : openTravelerCreator();
 
   const recordQuality = (quality: string) => setQualityScores((current) => ({ ...current, [quality]: (current[quality] ?? 0) + 1 }));
+
+  const chooseFirstPath = (choiceIndex: number) => {
+    if (firstPathChoice !== null) return;
+    const chapter = firstPaths[firstPathIndex];
+    const choice = chapter.choices[choiceIndex];
+    setFirstPathChoice(choiceIndex);
+    recordQuality(choice.quality);
+    setFirstPathsCompleted((current) => current.includes(chapter.chapter) ? current : [...current, chapter.chapter]);
+  };
+
+  const continueFirstPaths = () => {
+    if (firstPathIndex < firstPaths.length - 1) {
+      setFirstPathIndex((current) => current + 1);
+      setFirstPathChoice(null);
+      return;
+    }
+    setFirstPathChoice(null);
+    setArea("meeting");
+    setUnlockedAreas((current) => current.includes("meeting") ? current : ["meeting", ...current]);
+    setScene("world");
+  };
+
+  const openFirstPaths = (index = 0) => {
+    setFirstPathIndex(Math.max(0, Math.min(firstPaths.length - 1, index)));
+    setFirstPathChoice(null);
+    setLevelPickerOpen(false);
+    setScene("prelude");
+  };
 
   const setStoryParticipation = (futureStories: boolean) => {
     if (!traveler) return;
@@ -662,7 +779,7 @@ export default function Home() {
               <h1>Sands Sylvan</h1>
               <p className="subtitle">The Staff of Dreams</p>
               <p className="prologue">Before the first path could be walked, the cosmos had to breathe a world into being.</p>
-              {hasProgress && <button className="primary" onClick={beginOrContinue}>Continue from {areaNames[area]} <span>→</span></button>}
+              {hasProgress && <button className="primary" onClick={beginOrContinue}>Continue from {hasWorldProgress ? areaNames[area] : "The First Paths"} <span>→</span></button>}
               {hasProgress && <button className="continue" onClick={() => setLevelPickerOpen(true)}>Choose an unlocked starting point</button>}
               <button className={hasProgress ? "continue" : "primary"} onClick={hasProgress ? revisitBeginning : beginOrContinue}>{hasProgress ? "Revisit from the beginning" : "Create Your Cosmic Traveler"} {!hasProgress && <span>→</span>}</button>
               <a className="continue gallery-link" href="/gallery">View the artwork of Sylvan</a>
@@ -680,6 +797,11 @@ export default function Home() {
               <h2>Where would you like to begin?</h2>
               <p>Only places reached through normal play are available. Choosing an earlier location never removes inventory or knowledge.</p>
               <div className="level-grid">
+                <button onClick={() => openFirstPaths(0)}>
+                  <span>Opening chapters</span>
+                  <strong>The First Paths</strong>
+                  <small>Prologue through Chapter 6</small>
+                </button>
                 {unlockedAreas.map((unlocked, index) => (
                   <button key={unlocked} onClick={() => startAtUnlockedArea(unlocked)}>
                     <span>Level {index + 1}</span>
@@ -775,11 +897,41 @@ export default function Home() {
               <div className="progress">{creation.map((_, index) => <i key={index} className={index <= intro ? "active" : ""} />)}</div>
               {intro < creation.length - 1
                 ? <button className="primary" onClick={() => setIntro((value) => value + 1)}>Follow the Breath <span>→</span></button>
-                : <button className="primary" onClick={() => setScene("world")}>Enter Sylvan <span>→</span></button>}
+                : <button className="primary" onClick={() => openFirstPaths(0)}>Witness the First Paths <span>→</span></button>}
             </article>
-            <button className="skip" onClick={() => setScene("world")}>Skip introduction</button>
+            <button className="skip" onClick={() => openFirstPaths(0)}>Skip the creation prologue</button>
           </section>
         )}
+
+        {scene === "prelude" && (() => {
+          const chapter = firstPaths[firstPathIndex];
+          const selected = firstPathChoice === null ? null : chapter.choices[firstPathChoice];
+          return <section className="title-screen first-path-screen">
+            <div className="first-path-backdrop" style={{backgroundImage:`linear-gradient(90deg,rgba(3,8,12,.18),rgba(3,8,12,.78)),url(${chapter.image})`}} />
+            <article className="first-path-panel">
+              <div className="first-path-art" style={{backgroundImage:`url(${chapter.image})`}} role="img" aria-label={`${chapter.voice} story portrait`} />
+              <div className="first-path-copy">
+                <div className="first-path-heading">
+                  <p className="kicker">{chapter.chapter}</p>
+                  <span>{firstPathIndex + 1} / {firstPaths.length}</span>
+                </div>
+                <h2>{chapter.title}</h2>
+                <p>{chapter.text}</p>
+                <blockquote>{chapter.question}</blockquote>
+                <div className="first-path-choices">
+                  {chapter.choices.map((choice, index) => <button key={choice.label} className={firstPathChoice === index ? "selected" : ""} disabled={firstPathChoice !== null} onClick={() => chooseFirstPath(index)}>{choice.label}</button>)}
+                </div>
+                {selected && <div className="first-path-result">
+                  <p>{selected.response}</p>
+                  <strong>{chapter.lesson}</strong>
+                  <button className="primary" onClick={continueFirstPaths}>{firstPathIndex === firstPaths.length - 1 ? "Gather at the Great Meeting Place" : "Continue the remembered path"} <span>→</span></button>
+                </div>}
+                <div className="progress">{firstPaths.map((_, index) => <i key={index} className={index <= firstPathIndex ? "active" : ""} />)}</div>
+              </div>
+            </article>
+            {hasWorldProgress && <button className="skip" onClick={() => setScene("world")}>Return to current journey</button>}
+          </section>;
+        })()}
 
         {encounter === "lemme" && (
           <div className="modal-layer">
@@ -1149,13 +1301,21 @@ export default function Home() {
 
         {encounter === "teamFailure" && (
           <div className="modal-layer">
-            <article className="discovery-dialog">
+            <article className="discovery-dialog convergence-trial">
               <div className="lesson-emblem">△</div>
-              <p className="kicker">Chapter Ten · The Razor-Gash River</p>
-              <h2>Three strengths, three separate failures</h2>
-              <p>Ma Yan's force cannot keep footing. Remy's clever charge breaks the anchoring root. Sef's wind lift collapses when river mist changes the air. None intended harm, yet each acted alone.</p>
-              <blockquote>“We are three individuals traveling together,” Ma Yan realizes, “but we are not yet acting as one.”</blockquote>
-              <button className="primary" onClick={() => openArea("razorCrossing", "teamFailure")}>Plan as one <span>→</span></button>
+              <p className="kicker">Chapter 11 · The Convergence of Three</p>
+              <h2>The river allows three attempts.</h2>
+              <p>The last Grave-Stone cannot be risked until the three understand what their separate strengths fail to notice. Explore each attempt in the order you choose.</p>
+              <div className="convergence-attempts">
+                <button className={chapterEight.includes("maYanAttempt") ? "complete" : ""} onClick={() => setChapterEight((current) => current.includes("maYanAttempt") ? current : [...current,"maYanAttempt"])}><strong>Ma Yan · Direct force</strong><span>{chapterEight.includes("maYanAttempt") ? "The wet ground steals his footing. Strength without attention cannot hold." : "Test the weight"}</span></button>
+                <button className={chapterEight.includes("remyAttempt") ? "complete" : ""} onClick={() => setChapterEight((current) => current.includes("remyAttempt") ? current : [...current,"remyAttempt"])}><strong>Remy · Focused craft</strong><span>{chapterEight.includes("remyAttempt") ? "Her charge moves the stone but breaks the root holding the entire bank." : "Study the fault line"}</span></button>
+                <button className={chapterEight.includes("sefAttempt") ? "complete" : ""} onClick={() => setChapterEight((current) => current.includes("sefAttempt") ? current : [...current,"sefAttempt"])}><strong>Sef · Atmospheric lift</strong><span>{chapterEight.includes("sefAttempt") ? "River mist changes the air density and breaks his isolated current." : "Listen to the pressure"}</span></button>
+              </div>
+              {["maYanAttempt","remyAttempt","sefAttempt"].every((attempt) => chapterEight.includes(attempt)) && <>
+                <blockquote>“We measured the stone,” Remy realizes, “but not everything the stone belongs to.”</blockquote>
+                <p className="chapter-complete">Chapter 11 complete · The failures have become information. Chapter 12 begins with reflection.</p>
+                <button className="primary" onClick={() => openArea("razorCrossing", "teamFailure")}>Carry every lesson to the final stone <span>→</span></button>
+              </>}
             </article>
           </div>
         )}
