@@ -94,6 +94,7 @@ kbd { padding:3px 5px; border:1px solid rgba(225,210,170,.45); color:#eadfc6; ba
 .companion-talk:hover,.companion-talk:focus-visible { background:#516558!important; transform:translateY(-2px); outline:2px solid #f0d88f; outline-offset:2px; }
 .companion-dialog .companion-questions { width:100%; grid-template-columns:1fr; margin:14px 0; }
 .companion-dialog .companion-questions button { padding:10px 12px; text-align:left; }
+.companion-dialog .dialogue-copy { min-height:0; overflow-y:auto; scrollbar-color:#9a8151 #ded2b9; scrollbar-width:thin; }
 .companion-request { width:100%; margin:8px 0 0!important; padding:11px 13px; border:1px solid rgba(126,99,51,.3); color:#37433d!important; background:rgba(218,199,151,.25); }
 .companion-request b { display:block; margin-bottom:5px; color:#80663c; font:8px Arial,sans-serif; text-transform:uppercase; letter-spacing:.13em; }
 .companion-reply { width:100%; margin:0 0 10px!important; padding:12px 14px; border-left:3px solid #917747; color:#35403a!important; background:rgba(255,255,255,.36); }

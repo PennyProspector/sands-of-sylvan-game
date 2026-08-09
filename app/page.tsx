@@ -182,6 +182,14 @@ const companionVoices = {
   },
 } as const;
 
+function taskGuideFor(objectiveId: string): "companionMaYan" | "companionSef" | "companionRemy" {
+  const sefTasks = ["riverPattern", "constellation", "finderStone", "bridgeRiddle", "oakTablet", "cosmicWhisper", "nightTrial", "pondoraHarmony", "epilogueLoom"];
+  const maYanTasks = ["stormAnchor", "teamFailure", "threefoldPlan", "crystalJoining", "agReveal", "staffAwakening"];
+  if (sefTasks.includes(objectiveId)) return "companionSef";
+  if (maYanTasks.includes(objectiveId)) return "companionMaYan";
+  return "companionRemy";
+}
+
 export default function Home() {
   const [scene, setScene] = useState<Scene>("title");
   const [area, setArea] = useState<Area>("meeting");
@@ -200,6 +208,7 @@ export default function Home() {
   const [conversationOpen, setConversationOpen] = useState(false);
   const [conversationMode, setConversationMode] = useState<ConversationMode>("natural");
   const [companionReply, setCompanionReply] = useState("");
+  const [companionHasTask, setCompanionHasTask] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [sound, setSound] = useState(true);
@@ -333,7 +342,9 @@ export default function Home() {
   const interact = (id: string) => {
     if (id === "companion-maYan" || id === "companion-sef" || id === "companion-remy") {
       setCompanionReply("");
-      setEncounter(id === "companion-maYan" ? "companionMaYan" : id === "companion-sef" ? "companionSef" : "companionRemy");
+      const selected = id === "companion-maYan" ? "companionMaYan" : id === "companion-sef" ? "companionSef" : "companionRemy";
+      setCompanionHasTask(selected === taskGuideFor(objectiveId));
+      setEncounter(selected);
       return;
     }
     if (id.startsWith("ag-") && !collectedFinds.includes(id)) {
@@ -624,7 +635,12 @@ export default function Home() {
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
                 <button onClick={() => setProfileOpen(true)}>Traveler</button>
-                <button onClick={() => { setConversationOpen(false); setCompanionReply(""); setEncounter(area === "meeting" ? "lemme" : "companionRemy"); }}>Talk</button>
+                <button onClick={() => {
+                  setConversationOpen(false);
+                  setCompanionReply("");
+                  if (area === "meeting") setEncounter("lemme");
+                  else { setCompanionHasTask(true); setEncounter(taskGuideFor(objectiveId)); }
+                }}>Talk</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
               <aside className="quest-card">
@@ -794,11 +810,13 @@ export default function Home() {
               <div className="dialogue-copy">
                 <p className="kicker">A conversation along the path</p>
                 {travelerIdentity}
-                <h2>{travelerGameName}, will you help me?</h2>
+                <h2>{companionHasTask ? `${travelerGameName}, will you help me?` : `${travelerGameName}, shall we talk?`}</h2>
                 <p>{activeCompanion.greeting}</p>
-                <p className="companion-request"><b>{activeCompanion.name}'s request</b>{objective}</p>
+                {companionHasTask && <p className="companion-request"><b>{activeCompanion.name}'s request</b>{objective}</p>}
                 <div className="answers companion-questions" aria-label={`Questions for ${activeCompanion.name}`}>
-                  <button onClick={() => setCompanionReply(`${travelerGameName}, right now our path asks us to ${objective.charAt(0).toLowerCase()}${objective.slice(1)} I would begin there, but keep your eyes open for what the path does not announce.`)}>What should we notice here?</button>
+                  <button onClick={() => setCompanionReply(companionHasTask
+                    ? `${travelerGameName}, right now our path asks us to ${objective.charAt(0).toLowerCase()}${objective.slice(1)} I would begin there, but keep your eyes open for what the path does not announce.`
+                    : `${travelerGameName}, notice how this place changes what each of us sees. The same path can teach three different lessons when we take time to compare them.`)}>What should we notice here?</button>
                   <button onClick={() => setCompanionReply(`${travelerGameName}, ${activeCompanion.learning.charAt(0).toLowerCase()}${activeCompanion.learning.slice(1)}`)}>What are you learning?</button>
                   <button onClick={() => setCompanionReply(`${travelerGameName}, ${activeCompanion.purpose.charAt(0).toLowerCase()}${activeCompanion.purpose.slice(1)}`)}>Why are you walking with me?</button>
                 </div>
