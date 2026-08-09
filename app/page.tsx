@@ -13,7 +13,7 @@ type Scene = "title" | "creator" | "creation" | "world";
 type Area = AreaId;
 type ConversationMode = "natural" | "quiet" | "story";
 type ChatMessage = { speaker: "traveler" | "lemme"; text: string };
-type Encounter = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
+type Encounter = "lemme" | "companionMaYan" | "companionSef" | "companionRemy" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type TravelerProfile = {
   designation: string;
@@ -161,6 +161,27 @@ const lessons = {
   },
 } as const;
 
+const companionVoices = {
+  companionMaYan: {
+    name: "Ma Yan", title: "The Protector", portrait: "ma-yan-portrait",
+    greeting: "Ma Yan slows his pace and turns toward you. His attention is steady, protective, and fully present.",
+    learning: "I once believed protection meant rushing ahead alone. Now I know a true protector listens first and makes room for others to lend their strength.",
+    purpose: "The three of us carry the relic's trial, but you carry your own choices beside us. I walk with you so neither journey must be faced alone.",
+  },
+  companionSef: {
+    name: "Sef Isles", title: "The Scholar", portrait: "sef-portrait",
+    greeting: "Sef folds his map, studies the path behind your question, and gives you his complete attention.",
+    learning: "I am learning that knowledge is more than a correct answer. It becomes wisdom only when it helps someone else cross what seemed impossible.",
+    purpose: "The story needs the three of us, yet Sylvan has room for every thoughtful traveler. Your observations may reveal a pattern our familiar eyes overlook.",
+  },
+  companionRemy: {
+    name: "Remy", title: "The Pathfinder", portrait: "remy-portrait",
+    greeting: "Remy circles back with a bright grin, clearly pleased that the path has given both of you something to wonder about.",
+    learning: "Curiosity lights the path, but I am learning that discovery has a cost. Sometimes courage means pausing long enough to understand what I found.",
+    purpose: "Because every path changes when a new traveler walks it! The three of us have our task, and you help us notice all the possibilities around it.",
+  },
+} as const;
+
 export default function Home() {
   const [scene, setScene] = useState<Scene>("title");
   const [area, setArea] = useState<Area>("meeting");
@@ -178,6 +199,7 @@ export default function Home() {
   const [levelPickerOpen, setLevelPickerOpen] = useState(false);
   const [conversationOpen, setConversationOpen] = useState(false);
   const [conversationMode, setConversationMode] = useState<ConversationMode>("natural");
+  const [companionReply, setCompanionReply] = useState("");
   const [chatInput, setChatInput] = useState("");
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [sound, setSound] = useState(true);
@@ -309,6 +331,11 @@ export default function Home() {
   }, [area, chapterEight, complete, found, inventory, metLemme, traded]);
 
   const interact = (id: string) => {
+    if (id === "companion-maYan" || id === "companion-sef" || id === "companion-remy") {
+      setCompanionReply("");
+      setEncounter(id === "companion-maYan" ? "companionMaYan" : id === "companion-sef" ? "companionSef" : "companionRemy");
+      return;
+    }
     if (id.startsWith("ag-") && !collectedFinds.includes(id)) {
       const next = agCount + 1;
       setCollectedFinds((current) => [...current, id]);
@@ -561,6 +588,11 @@ export default function Home() {
     <div><small>{traveler.designation}</small><b>{traveler.fantasyName || "Unnamed Traveler"}</b></div>
   </div>;
 
+  const activeCompanion = encounter === "companionMaYan" || encounter === "companionSef" || encounter === "companionRemy"
+    ? companionVoices[encounter]
+    : null;
+  const travelerGameName = traveler?.fantasyName || traveler?.designation || "Cosmic Traveler";
+
   return (
     <main className="game-shell">
       <div className="storybook">
@@ -592,7 +624,7 @@ export default function Home() {
                 <button onClick={() => setSatchelOpen(true)} disabled={!inventory.includes("satchel")}>Satchel <b>Ag {agCount}</b></button>
                 <button onClick={() => setJournalOpen(true)}>Journal <b>{found.length}/3</b></button>
                 <button onClick={() => setProfileOpen(true)}>Traveler</button>
-                <button onClick={() => { setConversationOpen(false); setEncounter("lemme"); }}>Talk</button>
+                <button onClick={() => { setConversationOpen(false); setCompanionReply(""); setEncounter(area === "meeting" ? "lemme" : "companionRemy"); }}>Talk</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
               </nav>
               <aside className="quest-card">
@@ -752,6 +784,28 @@ export default function Home() {
                 </footer>
               </article>
             )}
+          </div>
+        )}
+
+        {activeCompanion && (
+          <div className="modal-layer">
+            <article className="character-dialog companion-dialog">
+              <div className={`portrait story-portrait ${activeCompanion.portrait}`}><span>{activeCompanion.name}</span></div>
+              <div className="dialogue-copy">
+                <p className="kicker">A conversation along the path</p>
+                {travelerIdentity}
+                <h2>{travelerGameName}, will you help me?</h2>
+                <p>{activeCompanion.greeting}</p>
+                <p className="companion-request"><b>{activeCompanion.name}'s request</b>{objective}</p>
+                <div className="answers companion-questions" aria-label={`Questions for ${activeCompanion.name}`}>
+                  <button onClick={() => setCompanionReply(`${travelerGameName}, right now our path asks us to ${objective.charAt(0).toLowerCase()}${objective.slice(1)} I would begin there, but keep your eyes open for what the path does not announce.`)}>What should we notice here?</button>
+                  <button onClick={() => setCompanionReply(`${travelerGameName}, ${activeCompanion.learning.charAt(0).toLowerCase()}${activeCompanion.learning.slice(1)}`)}>What are you learning?</button>
+                  <button onClick={() => setCompanionReply(`${travelerGameName}, ${activeCompanion.purpose.charAt(0).toLowerCase()}${activeCompanion.purpose.slice(1)}`)}>Why are you walking with me?</button>
+                </div>
+                {companionReply && <p className="companion-reply"><b>{activeCompanion.name}</b>{companionReply}</p>}
+                <button className="primary" onClick={() => { setEncounter(null); setCompanionReply(""); }}>Continue together</button>
+              </div>
+            </article>
           </div>
         )}
 

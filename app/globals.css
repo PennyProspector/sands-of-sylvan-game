@@ -89,6 +89,15 @@ kbd { padding:3px 5px; border:1px solid rgba(225,210,170,.45); color:#eadfc6; ba
 .ma-yan-portrait:before,.ma-yan-portrait:after,.sef-portrait:before,.sef-portrait:after,.remy-portrait:before,.remy-portrait:after { display:none; }
 .yar-portrait { --character-color:#6c5035; background:radial-gradient(circle at 50% 28%,#efc987,transparent 18%),linear-gradient(155deg,#463527,#8b714d 55%,#342b23); }
 .companion-name { border-color:rgba(238,210,137,.65)!important; color:#f4e4ba!important; background:rgba(28,37,32,.86)!important; }
+.companion-talk { display:flex; align-items:center; gap:7px; appearance:none; cursor:pointer; pointer-events:auto!important; transition:transform .16s ease,background .16s ease!important; }
+.companion-talk span { padding:3px 5px; border-radius:2px; color:#26332e; background:#e5cd8d; font-size:6px; letter-spacing:.1em; }
+.companion-talk:hover,.companion-talk:focus-visible { background:#516558!important; transform:translateY(-2px); outline:2px solid #f0d88f; outline-offset:2px; }
+.companion-dialog .companion-questions { width:100%; grid-template-columns:1fr; margin:14px 0; }
+.companion-dialog .companion-questions button { padding:10px 12px; text-align:left; }
+.companion-request { width:100%; margin:8px 0 0!important; padding:11px 13px; border:1px solid rgba(126,99,51,.3); color:#37433d!important; background:rgba(218,199,151,.25); }
+.companion-request b { display:block; margin-bottom:5px; color:#80663c; font:8px Arial,sans-serif; text-transform:uppercase; letter-spacing:.13em; }
+.companion-reply { width:100%; margin:0 0 10px!important; padding:12px 14px; border-left:3px solid #917747; color:#35403a!important; background:rgba(255,255,255,.36); }
+.companion-reply b { display:block; margin-bottom:4px; color:#80663c; font:8px Arial,sans-serif; text-transform:uppercase; letter-spacing:.13em; }
 .save-note { max-width:390px; margin:12px auto 0; color:#d9cdb5; font:11px/1.5 Arial,sans-serif; letter-spacing:.02em; }
 .level-picker { width:min(760px,100%); }
 .level-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin-top:20px; }

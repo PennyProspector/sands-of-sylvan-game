@@ -168,10 +168,42 @@ function HumanoidFairy({ look, scale=1 }: { look: TravelerLook; scale?: number }
   </group>;
 }
 
-function Companion({ position, color, wing, name }: { position: [number, number, number]; color: string; wing: string; name: string }) {
-  return <group position={position}>
-    <HumanoidFairy look={{presentation:name==="Ma Yan"?"male":"female",skin:"#e8c8aa",hair:name==="Sef"?"#4d4b51":"#60402d",outfit:color,wings:wing}} scale={.92} />
-    <Html position={[0,2,0]} center distanceFactor={16}><div className="world-label companion-name">{name}</div></Html>
+function Companion({ offset, color, wing, name, id, leaderPosition, leaderFacing, taskPosition, onInteract }: {
+  offset: [number, number]; color: string; wing: string; name: string; id: string;
+  leaderPosition: React.MutableRefObject<THREE.Vector3>; leaderFacing: React.MutableRefObject<number>;
+  taskPosition?: readonly [number, number, number];
+  onInteract: (id: string) => void;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const desired = useRef(new THREE.Vector3());
+  useFrame(({ clock }, delta) => {
+    if (!group.current) return;
+    if (taskPosition) {
+      desired.current.set(taskPosition[0] + offset[0], 0, taskPosition[2] + offset[1]);
+    } else {
+      const facing = leaderFacing.current;
+      const side = offset[0] * Math.cos(facing) + offset[1] * Math.sin(facing);
+      const behind = -offset[0] * Math.sin(facing) + offset[1] * Math.cos(facing);
+      desired.current.set(leaderPosition.current.x + side, 0, leaderPosition.current.z + behind);
+    }
+    const travel = desired.current.clone().sub(group.current.position);
+    if (travel.lengthSq() > .0025) {
+      group.current.position.lerp(desired.current, 1 - Math.pow(.0015, delta));
+      group.current.rotation.y = Math.atan2(travel.x, travel.z);
+    }
+    group.current.position.y = Math.sin(clock.elapsedTime * 2.2 + offset[0]) * .035;
+  });
+  return <group
+    ref={group}
+    position={taskPosition ? [taskPosition[0] + offset[0], 0, taskPosition[2] + offset[1]] : [offset[0], 0, 8 + offset[1]]}
+    onPointerDown={(event) => { event.stopPropagation(); onInteract(id); }}
+  >
+    <HumanoidFairy look={{presentation:name==="Remy"?"female":"male",skin:"#e8c8aa",hair:name==="Sef"?"#4d4b51":"#60402d",outfit:color,wings:wing}} scale={.92} />
+    <Html position={[0,2.05,0]} center distanceFactor={16} style={{pointerEvents:"auto"}}>
+      <button type="button" className="world-label companion-name companion-talk" onClick={(event) => { event.stopPropagation(); onInteract(id); }}>
+        {name}<span>{taskPosition ? "Needs help" : "Talk"}</span>
+      </button>
+    </Html>
   </group>;
 }
 
@@ -198,7 +230,7 @@ function InteractionMarker({ spot, found, available, completed }: { spot: { id: 
   );
 }
 
-function Hero({ target, onInteract, enabled, areaSpots, area, traveler }: { target: [number, number] | null; onInteract: (id: string) => void; enabled: (id: string) => boolean; areaSpots: readonly { id: string; position: readonly [number, number, number]; label: string }[]; area: Area; traveler: TravelerLook }) {
+function Hero({ target, onInteract, enabled, areaSpots, area, traveler, positionRef, facingRef }: { target: [number, number] | null; onInteract: (id: string) => void; enabled: (id: string) => boolean; areaSpots: readonly { id: string; position: readonly [number, number, number]; label: string }[]; area: Area; traveler: TravelerLook; positionRef: React.MutableRefObject<THREE.Vector3>; facingRef: React.MutableRefObject<number> }) {
   const group = useRef<THREE.Group>(null);
   const destination = useRef(new THREE.Vector3(0, 0, 8));
   const keys = useRef<Record<string, boolean>>({});
@@ -229,6 +261,8 @@ function Hero({ target, onInteract, enabled, areaSpots, area, traveler }: { targ
     const bounds = area === "meeting" ? [45, 38] : [58, 48];
     group.current.position.x = THREE.MathUtils.clamp(group.current.position.x, -bounds[0], bounds[0]);
     group.current.position.z = THREE.MathUtils.clamp(group.current.position.z, -bounds[1], bounds[1]);
+    positionRef.current.copy(group.current.position);
+    facingRef.current = group.current.rotation.y;
     camera.position.lerp(group.current.position.clone().add(new THREE.Vector3(14, 17, 17)), 1 - Math.pow(.002, delta));
     camera.lookAt(group.current.position.x, .5, group.current.position.z);
     const near = areaSpots.find((spot) => enabled(spot.id) && group.current!.position.distanceTo(new THREE.Vector3(...spot.position)) < 1.55);
@@ -249,6 +283,8 @@ function Hero({ target, onInteract, enabled, areaSpots, area, traveler }: { targ
 
 function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract, traveler }: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
   const [target, setTarget] = useState<[number, number] | null>(null);
+  const heroPosition = useRef(new THREE.Vector3(0, 0, 8));
+  const heroFacing = useRef(0);
   const enabled = useMemo(() => (id: string) => {
     if (id.startsWith("ag-") || id.startsWith("find-") || id.startsWith("relic-")) return hasSatchel;
     if (area === "finder") return id === "constellation" ? !chapterEight.includes("constellation") : id === "finderStone" && chapterEight.includes("constellation");
@@ -272,6 +308,14 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   const completed = (id: string) => collectedFinds.includes(id) || eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
   const storySpots = (area === "meeting" ? spots : area === "northMeadow" ? northSpots : area === "southStones" ? southSpots : storyRegions[area]) as readonly { id: string; position: readonly [number, number, number]; label: string }[];
   const areaSpots = [...storySpots, ...makeCollectibles(area)];
+  const taskGuide = useMemo(() => {
+    const sefTasks = ["riverPattern", "constellation", "finderStone", "bridgeRiddle", "oakTablet", "cosmicWhisper", "nightTrial", "pondoraHarmony", "epilogueLoom"];
+    const maYanTasks = ["stormAnchor", "teamFailure", "threefoldPlan", "crystalJoining", "agReveal", "staffAwakening"];
+    if (sefTasks.includes(objectiveId)) return "Sef";
+    if (maYanTasks.includes(objectiveId)) return "Ma Yan";
+    return "Remy";
+  }, [objectiveId]);
+  const taskSpot = areaSpots.find((spot) => spot.id === objectiveId)?.position;
   const handleGround = (event: ThreeEvent<PointerEvent>) => {
     event.stopPropagation();
     setTarget([event.point.x, event.point.z]);
@@ -410,9 +454,9 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
       </>}
       {(area === "meeting" ? outerTrees : eastTrees).map(([x,z,scale], index) => <Tree key={`outer-${index}`} x={x} z={z} scale={scale} />)}
       {area !== "meeting" && <>
-        <Companion position={[-2,0,10]} color="#566b3d" wing="#b8d09a" name="Ma Yan" />
-        <Companion position={[2,0,10]} color="#405f78" wing="#b8d9e7" name="Sef" />
-        <Companion position={[0,0,13]} color="#704b83" wing="#d4c9ee" name="Remy" />
+        <Companion offset={taskGuide === "Ma Yan" ? [-2.6,1.8] : [-2.2,2.4]} color="#566b3d" wing="#b8d09a" name="Ma Yan" id="companion-maYan" leaderPosition={heroPosition} leaderFacing={heroFacing} taskPosition={taskGuide === "Ma Yan" ? taskSpot : undefined} onInteract={onInteract} />
+        <Companion offset={taskGuide === "Sef" ? [2.6,1.8] : [2.2,2.6]} color="#405f78" wing="#b8d9e7" name="Sef" id="companion-sef" leaderPosition={heroPosition} leaderFacing={heroFacing} taskPosition={taskGuide === "Sef" ? taskSpot : undefined} onInteract={onInteract} />
+        <Companion offset={taskGuide === "Remy" ? [2.6,1.8] : [0,4.7]} color="#704b83" wing="#d4c9ee" name="Remy" id="companion-remy" leaderPosition={heroPosition} leaderFacing={heroFacing} taskPosition={taskGuide === "Remy" ? taskSpot : undefined} onInteract={onInteract} />
       </>}
       {areaSpots.map((spot) => <InteractionMarker key={spot.id} spot={spot} found={found} available={enabled(spot.id)} completed={completed(spot.id)} />)}
       {areaSpots.filter((spot) => spot.id === objectiveId).map((spot) => (
@@ -423,7 +467,7 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
         </group>
       ))}
       {target && <mesh position={[target[0], .08, target[1]]} rotation={[-Math.PI / 2, 0, 0]}><ringGeometry args={[.23, .37, 28]} /><meshBasicMaterial color="#f2d782" transparent opacity={.85} /></mesh>}
-      <Hero key={area} target={target} onInteract={onInteract} enabled={enabled} areaSpots={areaSpots} area={area} traveler={traveler} />
+      <Hero key={area} target={target} onInteract={onInteract} enabled={enabled} areaSpots={areaSpots} area={area} traveler={traveler} positionRef={heroPosition} facingRef={heroFacing} />
       <ContactShadows position={[0, .06, 0]} opacity={.32} scale={area === "meeting" ? 100 : 124} blur={2.4} far={22} />
       <Environment preset="forest" environmentIntensity={.28} />
     </>
