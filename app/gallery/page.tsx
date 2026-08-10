@@ -34,6 +34,7 @@ const collections: GalleryCollection[] = [
     items: [
       portrait("huskberry", "Cosmic Traveler portrait"),
       portrait("pineLilly", "Cosmic Traveler portrait"),
+      portrait("snowOrchid", "Cosmic Traveler portrait"),
     ],
   },
   {
