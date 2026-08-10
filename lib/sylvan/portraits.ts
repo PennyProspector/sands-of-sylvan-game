@@ -11,8 +11,8 @@ export type PortraitSeed = {
 
 const officialTravelerPortraits: Record<string, string> = {
   huskberry: "/characters/huskberry-dialogue-v1.png",
-  pinelilly: "/characters/pine-lilly-dialogue-v1.png",
-  snoworchid: "/characters/snow-orchid-dialogue-v1.png",
+  pinelilly: "/characters/pine-lilly-dialogue-v2.png",
+  snoworchid: "/characters/snow-orchid-dialogue-v2.png",
 };
 
 function normalizedCharacterName(name: string) {
@@ -43,3 +43,4 @@ export function createPortraitSeed(profile: {
     ...(portrait ? { portrait } : {}),
   };
 }
+
