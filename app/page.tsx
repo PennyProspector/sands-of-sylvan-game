@@ -12,8 +12,8 @@ if (libraryIssues.length) {
 type Scene = "title" | "creator" | "creation" | "prelude" | "world";
 type Area = AreaId;
 type ConversationMode = "natural" | "quiet" | "story";
-type ChatMessage = { speaker: "traveler" | "lemme"; text: string };
-type Encounter = "lemme" | "companionMaYan" | "companionSef" | "companionRemy" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
+type ChatMessage = { speaker: "traveler" | "lemmy"; text: string };
+type Encounter = "lemmy" | "companionMaYan" | "companionSef" | "companionRemy" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom" | "agLore" | "agQuestion" | "randomFind" | "relicPiece" | null;
 
 type TravelerProfile = {
   designation: string;
@@ -91,11 +91,11 @@ const itemCatalog: Record<string, InventoryItem> = {
 const AG_GOAL = 100;
 */
 
-function inferUnlocked(save: { area?: Area | "eastRoad"; metLemme?: boolean; found?: string[]; traded?: boolean; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeResolved?: boolean }) {
+function inferUnlocked(save: { area?: Area | "eastRoad"; metLemmy?: boolean; metLemme?: boolean; found?: string[]; traded?: boolean; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeResolved?: boolean }) {
   const unlocked: Area[] = ["meeting"];
   const add = (value: Area) => { if (!unlocked.includes(value)) unlocked.push(value); };
   const progress = save.chapterEight ?? [];
-  if (save.metLemme && (save.found?.length ?? 0) >= 3 && save.traded) add("storm");
+  if ((save.metLemmy ?? save.metLemme) && (save.found?.length ?? 0) >= 3 && save.traded) add("storm");
   if (progress.includes("stormAnchor")) add("shallows");
   if (progress.includes("riverPattern")) add("finder");
   if (progress.includes("finderStone")) add("bridge");
@@ -184,8 +184,8 @@ const firstPaths = [
     chapter: "Chapter 4 · The Elders",
     title: "Three Ways to Keep Wisdom Alive",
     image: "/elders/eb-need-dialogue-v1.png",
-    voice: "Eb Need, Lemme, and Nimy",
-    text: "Eb remembers and hears the earth. Lemme nurtures life and carries compassion. Nimy translates old knowledge so the future can receive it.",
+    voice: "Eb Need, Lemmy, and Nimy",
+    text: "Eb remembers and hears the earth. Lemmy nurtures life and carries compassion. Nimy translates old knowledge so the future can receive it.",
     question: "Which Elder's gift can preserve Sylvan alone?",
     choices: [
       { label: "None—the three gifts must remain in conversation", quality: "Balance", response: "Memory without nurture hardens. Love without discernment can miss what hides. Knowledge without adaptation becomes a chain. Together, the Elders form a living bridge." },
@@ -280,7 +280,7 @@ export default function Home() {
   const [firstPathIndex, setFirstPathIndex] = useState(0);
   const [firstPathChoice, setFirstPathChoice] = useState<number | null>(null);
   const [firstPathsCompleted, setFirstPathsCompleted] = useState<string[]>([]);
-  const [metLemme, setMetLemme] = useState(false);
+  const [metLemmy, setMetLemmy] = useState(false);
   const [found, setFound] = useState<string[]>([]);
   const [inventory, setInventory] = useState<string[]>([]);
   const [traded, setTraded] = useState(false);
@@ -318,8 +318,8 @@ export default function Home() {
     const raw = localStorage.getItem("sylvan-save-v1");
     if (raw) {
       try {
-        const save = JSON.parse(raw) as { storyVersion?: number; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[]; traveler?: TravelerProfile; qualityScores?: Record<string, number>; firstPathIndex?: number; firstPathsCompleted?: string[] };
-        setMetLemme(Boolean(save.metLemme));
+        const save = JSON.parse(raw) as { storyVersion?: number; metLemmy?: boolean; metLemme?: boolean; found?: string[]; inventory?: string[]; traded?: boolean; area?: Area | "eastRoad"; eastFound?: string[]; chapterEight?: string[]; routeChoice?: "north" | "south" | null; routeOutcome?: "discovery" | "detour" | "steady" | null; routeResolved?: boolean; agCount?: number; collectedFinds?: string[]; findCounts?: Record<string, number>; relicPieces?: string[]; unlockedAreas?: Area[]; traveler?: TravelerProfile; qualityScores?: Record<string, number>; firstPathIndex?: number; firstPathsCompleted?: string[] };
+        setMetLemmy(Boolean(save.metLemmy ?? save.metLemme));
         setFound(save.found ?? []);
         setInventory(save.inventory ?? []);
         setTraded(Boolean(save.traded));
@@ -353,8 +353,8 @@ export default function Home() {
 
   useEffect(() => {
     if (!loaded) return;
-    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 3, metLemme, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas, traveler, qualityScores, firstPathIndex, firstPathsCompleted }));
-  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, firstPathIndex, firstPathsCompleted, loaded, metLemme, found, inventory, qualityScores, relicPieces, traded, routeChoice, routeOutcome, routeResolved, traveler, unlockedAreas]);
+    localStorage.setItem("sylvan-save-v1", JSON.stringify({ storyVersion: 3, metLemmy, metLemme: metLemmy, found, inventory, traded, area, eastFound, chapterEight, routeChoice, routeOutcome, routeResolved, agCount, collectedFinds, findCounts, relicPieces, unlockedAreas, traveler, qualityScores, firstPathIndex, firstPathsCompleted }));
+  }, [agCount, area, chapterEight, collectedFinds, eastFound, findCounts, firstPathIndex, firstPathsCompleted, loaded, metLemmy, found, inventory, qualityScores, relicPieces, traded, routeChoice, routeOutcome, routeResolved, traveler, unlockedAreas]);
 
   const complete = found.length === 3;
   const objective = useMemo(() => {
@@ -383,7 +383,7 @@ export default function Home() {
     if (area === "greatReturn") {
       if (!chapterEight.includes("staffAwakened")) return "Return the completed Staff to the Great Circle and offer the breath of three.";
       if (!chapterEight.includes("oldOnesVision")) return "Look through the Staff at the potential path revealed by the Old Ones.";
-      if (!chapterEight.includes("eldersReflected")) return "Hear what Eb Need, Lemme, and Nimy saw in each traveler’s growth.";
+      if (!chapterEight.includes("eldersReflected")) return "Hear what Eb Need, Lemmy, and Nimy saw in each traveler’s growth.";
       return chapterEight.includes("bookOneComplete") ? "Book I is complete. Revisit any unlocked path while the next thread waits." : "Let Nimy study the unnamed three-thread sign.";
     }
     if (area === "storm") return "Find shelter in the broken storm and anchor the three without fighting the sky.";
@@ -391,13 +391,13 @@ export default function Home() {
     if (area === "finder") return chapterEight.includes("constellation") ? "Search the edge of the dunes for the Finder's Stone." : "Read the constellation marks on the travelers' parchment.";
     if (area === "bridge") return "Complete the obsidian bridge by answering the Old Ones' riddle.";
     if (area === "torrenMeadow") return "A regional traveler waits beyond the completed bridge.";
-    if (!metLemme) return "Find Elder Lemme beneath the Crystal Tree.";
+    if (!metLemmy) return "Find Elder Lemmy beneath the Crystal Tree.";
     if (!inventory.includes("satchel")) return "Follow the golden guide to the travel satchel.";
     if (!inventory.includes("riverBead")) return "Find a small trinket suitable for friendly trade.";
     if (!traded) return "Bring the river bead to the festival supply table.";
     if (!complete) return `Gather the farewell teachings · ${found.length}/3`;
-    return "Return to the eastern gate and answer Lemme's riddle.";
-  }, [area, chapterEight, complete, eastFound, found.length, inventory, metLemme, routeResolved, traded]);
+    return "Return to the eastern gate and answer Lemmy's riddle.";
+  }, [area, chapterEight, complete, eastFound, found.length, inventory, metLemmy, routeResolved, traded]);
 
   const objectiveId = useMemo(() => {
     if (area === "northMeadow") return "northOutcome";
@@ -419,13 +419,13 @@ export default function Home() {
     if (area === "finder") return chapterEight.includes("constellation") ? "finderStone" : "constellation";
     if (area === "bridge") return "bridgeRiddle";
     if (area === "torrenMeadow") return "krak";
-    if (!metLemme) return "lemme";
+    if (!metLemmy) return "lemmy";
     if (!inventory.includes("satchel")) return "satchel";
     if (!inventory.includes("riverBead")) return "trinket";
     if (!traded) return "trader";
     if (!complete) return (["roots", "water", "fire"] as const).find((id) => !found.includes(id)) ?? "gate";
     return "gate";
-  }, [area, chapterEight, complete, found, inventory, metLemme, traded]);
+  }, [area, chapterEight, complete, found, inventory, metLemmy, traded]);
 
   const interact = (id: string) => {
     if (id === "companion-maYan" || id === "companion-sef" || id === "companion-remy") {
@@ -466,11 +466,11 @@ export default function Home() {
       setEncounter("relicPiece");
       return;
     }
-    if (id === "lemme") {
+    if (id === "lemmy") {
       if (conversationMode === "quiet") return;
-      if (conversationMode === "story" && metLemme) return;
+      if (conversationMode === "story" && metLemmy) return;
       setConversationOpen(false);
-      setEncounter("lemme");
+      setEncounter("lemmy");
     }
     else if (id === "gate") setEncounter("gate");
     else if (id === "stormAnchor" && area === "storm") setEncounter("stormAnchor");
@@ -506,7 +506,7 @@ export default function Home() {
     else if (id === "oldOnesVision" && area === "greatReturn") setEncounter("oldOnesVision");
     else if (id === "eldersReflection" && area === "greatReturn") setEncounter("eldersReflection");
     else if (id === "epilogueLoom" && area === "greatReturn") setEncounter("epilogueLoom");
-    else if (id === "satchel" && metLemme && !inventory.includes("satchel")) {
+    else if (id === "satchel" && metLemmy && !inventory.includes("satchel")) {
       setInventory((current) => [...current, "satchel"]);
       setEncounter("satchel");
     } else if (id === "trinket" && inventory.includes("satchel") && !inventory.includes("riverBead")) {
@@ -520,17 +520,17 @@ export default function Home() {
     }
   };
 
-  const beginLemmeConversation = () => {
+  const beginLemmyConversation = () => {
     setConversationOpen(true);
     setChatMessages([{
-      speaker: "lemme",
-      text: metLemme
+      speaker: "lemmy",
+      text: metLemmy
         ? "Welcome back, dear traveler. What has the path caused you to wonder?"
         : "Welcome, dear traveler. The path must also teach you. What would you like to understand before you continue?",
     }]);
   };
 
-  const lemmeResponse = (question: string) => {
+  const lemmyResponse = (question: string) => {
     const normalized = question.toLowerCase();
     if (normalized.includes("ag") || normalized.includes("silver")) {
       if (chapterEight.includes("agRevealed") || chapterEight.includes("staffBound")) return "You have reached the truth of it: Ag is the ancient name for silver. It binds the crystals of Day and Night to the oak without asking any part to surrender what it is.";
@@ -543,16 +543,16 @@ export default function Home() {
     if (normalized.includes("ma yan") || normalized.includes("protector")) return "Ma Yan believes protection means standing first before danger. His deeper lesson is that safety begins by listening.";
     if (normalized.includes("sef") || normalized.includes("scholar")) return "Sef hears patterns others miss. Knowledge becomes wisdom when he turns those patterns into a bridge others can cross.";
     if (normalized.includes("old one") || normalized.includes("creator")) return "The Old Ones prepared paths, tokens, and questions before entering their rest. We honor them best by learning—not by demanding every answer at once.";
-    if (normalized.includes("what should") || normalized.includes("next") || normalized.includes("journey")) return metLemme
+    if (normalized.includes("what should") || normalized.includes("next") || normalized.includes("journey")) return metLemmy
       ? "Follow what your current path asks of you. Roots, water, and fire each remember differently, and your journal will help you hear them."
       : "Begin by gathering the three farewell teachings placed around the Great Circle. Listen for roots, water, and fire.";
     return "That is a worthy question. I cannot name every answer for you, but I can offer this: notice what changes when you carry the question forward. Some truths in Sylvan are revealed by living beside them.";
   };
 
-  const askLemme = (question: string) => {
+  const askLemmy = (question: string) => {
     const clean = question.trim().slice(0, 240);
     if (!clean) return;
-    setChatMessages((current) => [...current, { speaker: "traveler", text: clean }, { speaker: "lemme", text: lemmeResponse(clean) }]);
+    setChatMessages((current) => [...current, { speaker: "traveler", text: clean }, { speaker: "lemmy", text: lemmyResponse(clean) }]);
     setChatInput("");
   };
 
@@ -622,7 +622,7 @@ export default function Home() {
   };
   */
 
-  const hasWorldProgress = metLemme || found.length > 0 || area !== "meeting";
+  const hasWorldProgress = metLemmy || found.length > 0 || area !== "meeting";
   const hasProgress = firstPathsCompleted.length > 0 || hasWorldProgress;
 
   const openTravelerCreator = () => {
@@ -733,7 +733,7 @@ export default function Home() {
               eastFound={eastFound}
               chapterEight={chapterEight}
               collectedFinds={collectedFinds}
-              metLemme={metLemme}
+              metLemmy={metLemmy}
               hasSatchel={inventory.includes("satchel")}
               hasTrinket={inventory.includes("riverBead")}
               traded={traded}
@@ -756,7 +756,7 @@ export default function Home() {
                 <button onClick={() => {
                   setConversationOpen(false);
                   setCompanionReply("");
-                  if (area === "meeting") setEncounter("lemme");
+                  if (area === "meeting") setEncounter("lemmy");
                   else setCompanionPickerOpen(true);
                 }}>Talk</button>
                 <button onClick={() => setSound(!sound)} aria-label={sound ? "Mute ambience" : "Enable ambience"}>{sound ? "Sound on" : "Sound off"}</button>
@@ -783,6 +783,7 @@ export default function Home() {
               {hasProgress && <button className="continue" onClick={() => setLevelPickerOpen(true)}>Choose an unlocked starting point</button>}
               <button className={hasProgress ? "continue" : "primary"} onClick={hasProgress ? revisitBeginning : beginOrContinue}>{hasProgress ? "Revisit from the beginning" : "Create Your Cosmic Traveler"} {!hasProgress && <span>→</span>}</button>
               <a className="continue gallery-link" href="/gallery">View the artwork of Sylvan</a>
+              <a className="continue gallery-link" href="https://www.sandsofsylvan.store/shop/">Start with Book One — visit the shop</a>
               {hasProgress && <p className="save-note">Revisiting resets only your location in the story. Your satchel, Ag stones, useful finds, relic pieces, Staff component, and learned knowledge remain yours. You must still travel forward in order.</p>}
               <p className="gentle-note">Explore · Learn · Listen · Remember</p>
             </div>
@@ -933,17 +934,17 @@ export default function Home() {
           </section>;
         })()}
 
-        {encounter === "lemme" && (
+        {encounter === "lemmy" && (
           <div className="modal-layer">
             {!conversationOpen ? (
               <article className="conversation-invite">
-                <div className="invite-portrait lemme-portrait" />
+                <div className="invite-portrait lemmy-portrait" />
                 <div>
                   <p className="kicker">A natural encounter</p>
-                  <h2>Lemme notices you near the Great Tree.</h2>
+                  <h2>Lemmy notices you near the Great Tree.</h2>
                   <p>She smiles as if she has heard a question forming before you have spoken it.</p>
                   <div className="invite-actions">
-                    <button className="primary" onClick={beginLemmeConversation}>Talk with Lemme <span>→</span></button>
+                    <button className="primary" onClick={beginLemmyConversation}>Talk with Lemmy <span>→</span></button>
                     <button className="text-button" onClick={() => setEncounter(null)}>Not right now</button>
                   </div>
                   <label className="conversation-preference">Conversation invitations
@@ -958,23 +959,23 @@ export default function Home() {
             ) : (
               <article className="living-conversation">
                 <header>
-                  <div className="speaker-card lemme-card"><div className="lemme-portrait" /><span>Lemme<small>The Great Mother</small></span></div>
+                  <div className="speaker-card lemmy-card"><div className="lemmy-portrait" /><span>Lemmy<small>The Great Mother</small></span></div>
                   <div className="conversation-mark">✧</div>
                   <div className="speaker-card traveler-card"><div style={{background:traveler?.outfit ?? "#704b83"}}>{traveler?.fantasyName?.[0]?.toUpperCase() ?? "✧"}</div><span>{traveler?.fantasyName || "Cosmic Traveler"}<small>{traveler?.designation}</small></span></div>
                 </header>
                 <section className="chat-history" aria-live="polite">
-                  {chatMessages.map((message, index) => <p key={index} className={message.speaker}><b>{message.speaker === "lemme" ? "Lemme" : traveler?.fantasyName || "Traveler"}</b>{message.text}</p>)}
+                  {chatMessages.map((message, index) => <p key={index} className={message.speaker}><b>{message.speaker === "lemmy" ? "Lemmy" : traveler?.fantasyName || "Traveler"}</b>{message.text}</p>)}
                 </section>
                 <div className="suggested-questions">
                   <span>Suggested questions</span>
-                  {["What is Ag?", "What is the Staff of Dreams?", "What should I do next?"].map((question) => <button key={question} onClick={() => askLemme(question)}>{question}</button>)}
+                  {["What is Ag?", "What is the Staff of Dreams?", "What should I do next?"].map((question) => <button key={question} onClick={() => askLemmy(question)}>{question}</button>)}
                 </div>
-                <form className="chat-entry" onSubmit={(event) => { event.preventDefault(); askLemme(chatInput); }}>
-                  <input aria-label="Ask Lemme a question" maxLength={240} value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Lemme something…" />
+                <form className="chat-entry" onSubmit={(event) => { event.preventDefault(); askLemmy(chatInput); }}>
+                  <input aria-label="Ask Lemmy a question" maxLength={240} value={chatInput} onChange={(event) => setChatInput(event.target.value)} placeholder="Ask Lemmy something…" />
                   <button type="submit">Ask</button>
                 </form>
                 <footer>
-                  {!metLemme && <button className="primary" onClick={() => { setMetLemme(true); setEncounter(null); setConversationOpen(false); }}>Accept Lemme’s guidance</button>}
+                  {!metLemmy && <button className="primary" onClick={() => { setMetLemmy(true); setEncounter(null); setConversationOpen(false); }}>Accept Lemmy’s guidance</button>}
                   <button className="text-button" onClick={() => { setEncounter(null); setConversationOpen(false); }}>Continue traveling</button>
                   <small>Conversation text stays on this device and is not collected.</small>
                 </footer>
@@ -1102,7 +1103,7 @@ export default function Home() {
                 {travelerIdentity}
                 <h2>Protection is not the same as force.</h2>
                 <p>“Stay behind me—but do not fight the sky. We bend, we anchor, and we move together.”</p>
-                <p>As Ma Yan plants his walking staff in the clay, he remembers Lemme’s gentle teaching: safety begins by listening to what the vulnerable need.</p>
+                <p>As Ma Yan plants his walking staff in the clay, he remembers Lemmy’s gentle teaching: safety begins by listening to what the vulnerable need.</p>
                 <button className="primary" onClick={() => openArea("shallows", "stormAnchor")}>Hold together and cross the storm <span>→</span></button>
               </div>
             </article>
@@ -1463,7 +1464,7 @@ export default function Home() {
           <div className="modal-layer"><article className="discovery-dialog">
             <p className="kicker">Chapter 18 · What the Elders Saw</p><h2>Three beginnings became three forms of wisdom.</h2>
             <p><strong>Eb Need to Ma Yan:</strong> strength no longer asks whether it can stand alone, but how everyone can remain standing.</p>
-            <p><strong>Lemme to Remy:</strong> curiosity did not shrink when it learned to pause; it became kind enough to bring others along.</p>
+            <p><strong>Lemmy to Remy:</strong> curiosity did not shrink when it learned to pause; it became kind enough to bring others along.</p>
             <p><strong>Nimy to Sef:</strong> knowledge stopped being a wall around what he knew and became a bridge others could cross.</p>
             <blockquote>“You returned as three who know how to become one without surrendering who they are.”</blockquote>
             <button className="primary" onClick={() => { setChapterEight(c=>c.includes("eldersReflected")?c:[...c,"eldersReflected"]); setEncounter(null); }}>Place the Staff where all may learn</button>
