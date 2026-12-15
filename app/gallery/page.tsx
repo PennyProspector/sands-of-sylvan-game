@@ -54,7 +54,7 @@ const collections: GalleryCollection[] = [
     description: "Keepers of history, nurture, and knowledge who prepare the young for the paths ahead.",
     items: [
       portrait("ebNeed", "Elder portrait"),
-      portrait("lemme", "Elder portrait"),
+      portrait("lemmy", "Elder portrait"),
       portrait("nimy", "Elder portrait"),
     ],
   },
@@ -149,6 +149,7 @@ export default function GalleryPage() {
       <footer>
         <p>This library is generated from the official character and artwork records. New approved Cosmic Traveler portraits can now be placed into their own collection without mixing them into the book’s established cast.</p>
         <a className="return-button" href="/">Enter Sands of Sylvan</a>
+        <a className="return-button" href="https://www.sandsofsylvan.store/shop/">Start with Book One — visit the shop</a>
       </footer>
     </main>
   );

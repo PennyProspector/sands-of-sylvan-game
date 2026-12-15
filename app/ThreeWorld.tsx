@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { AreaId } from "@/lib/sylvan";
 
-type SpotId = "lemme" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom";
+type SpotId = "lemmy" | "satchel" | "trinket" | "trader" | "roots" | "water" | "fire" | "gate" | "stormAnchor" | "riverPattern" | "constellation" | "finderStone" | "bridgeRiddle" | "krak" | "northOutcome" | "southOutcome" | "yar" | "riverBends" | "standingStone" | "oakTablet" | "cosmicWhisper" | "teamFailure" | "threefoldPlan" | "vesperLeader" | "dayTrial" | "nightTrial" | "crystalJoining" | "elara" | "pondoraHarmony" | "agReveal" | "talla" | "lanternSeeds" | "staffAwakening" | "oldOnesVision" | "eldersReflection" | "epilogueLoom";
 type Area = AreaId;
 type TravelerLook = { presentation: "male" | "female"; skin: string; hair: string; outfit: string; wings: string };
 
@@ -47,7 +47,7 @@ const ringStones = Array.from({ length: 12 }, (_, index) => {
 });
 
 const spots: { id: SpotId; position: [number, number, number]; label: string }[] = [
-  { id: "lemme", position: [-2.8, 0, 1.5], label: "Elder Lemme" },
+  { id: "lemmy", position: [-2.8, 0, 1.5], label: "Elder Lemmy" },
   { id: "satchel", position: [5.9, 0, 5.9], label: "Travel satchel" },
   { id: "trinket", position: [-8.2, 0, 1.8], label: "Something glimmers" },
   { id: "trader", position: [5.7, 0, -5.3], label: "Festival supplies" },
@@ -141,7 +141,7 @@ function CrystalTree() {
   );
 }
 
-function Lemme() {
+function Lemmy() {
   return (
     <group position={[-2.8, 0, 1.5]}>
       <mesh position={[0, .8, 0]} castShadow><capsuleGeometry args={[.28, .8, 6, 10]} /><meshStandardMaterial color="#d8d1b9" roughness={.75} /></mesh>
@@ -281,7 +281,7 @@ function Hero({ target, onInteract, enabled, areaSpots, area, traveler, position
   );
 }
 
-function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract, traveler }: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
+function World({ area, eastFound, chapterEight, collectedFinds, found, metLemmy, hasSatchel, hasTrinket, traded, questComplete, objectiveId, onInteract, traveler }: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemmy: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
   const [target, setTarget] = useState<[number, number] | null>(null);
   const heroPosition = useRef(new THREE.Vector3(0, 0, 8));
   const heroFacing = useRef(0);
@@ -299,12 +299,12 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
     if (area !== "meeting" && area !== "finder" && area !== "northMeadow" && area !== "southStones") return true;
     if (area === "northMeadow") return id === "northOutcome";
     if (area === "southStones") return id === "southOutcome";
-    if (id === "lemme" || id === "gate") return true;
-    if (id === "satchel") return metLemme;
+    if (id === "lemmy" || id === "gate") return true;
+    if (id === "satchel") return metLemmy;
     if (id === "trinket") return hasSatchel;
     if (id === "trader") return hasTrinket && !traded;
     return traded;
-  }, [area, chapterEight, eastFound, hasSatchel, hasTrinket, metLemme, traded]);
+  }, [area, chapterEight, eastFound, hasSatchel, hasTrinket, metLemmy, traded]);
   const completed = (id: string) => collectedFinds.includes(id) || eastFound.includes(id) || (id === "satchel" && hasSatchel) || (id === "trinket" && (hasTrinket || traded)) || (id === "trader" && traded);
   const storySpots = (area === "meeting" ? spots : area === "northMeadow" ? northSpots : area === "southStones" ? southSpots : storyRegions[area]) as readonly { id: string; position: readonly [number, number, number]; label: string }[];
   const areaSpots = [...storySpots, ...makeCollectibles(area)];
@@ -431,7 +431,7 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
       </mesh>
       {treePositions.map(([x, z], index) => <Tree key={index} x={x} z={z} scale={.82 + (index % 4) * .09} />)}
       {ringStones.map(([x, z], index) => <mesh key={index} position={[x, .5, z]} castShadow><cylinderGeometry args={[.34, .46, 1, 8]} /><meshStandardMaterial color="#8d897d" roughness={1} /></mesh>)}
-      <CrystalTree /><Hall /><Lemme />
+      <CrystalTree /><Hall /><Lemmy />
       <group position={[5.9, .24, 5.9]} rotation={[0, -.5, 0]}>
         <mesh castShadow><boxGeometry args={[.8, .65, .34]} /><meshStandardMaterial color="#765234" roughness={.9} /></mesh>
         <mesh position={[0, .42, 0]}><torusGeometry args={[.28, .05, 8, 18, Math.PI]} /><meshStandardMaterial color="#b19058" /></mesh>
@@ -474,6 +474,6 @@ function World({ area, eastFound, chapterEight, collectedFinds, found, metLemme,
   );
 }
 
-export function ThreeWorld(props: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemme: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
+export function ThreeWorld(props: { area: Area; eastFound: string[]; chapterEight: string[]; collectedFinds: string[]; found: string[]; metLemmy: boolean; hasSatchel: boolean; hasTrinket: boolean; traded: boolean; questComplete: boolean; objectiveId: string; onInteract: (id: string) => void; traveler: TravelerLook }) {
   return <Canvas shadows dpr={[1, 1.5]} camera={{ position: [14, 17, 24], fov: 42, near: .1, far: 100 }}><World {...props} /></Canvas>;
 }
